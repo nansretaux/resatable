@@ -1,7 +1,6 @@
 <?php
 /**
- * Shortcode [resatable event="slug"] : page publique de réservation.
- * Étape 1 : simple encart ; l'app de réservation arrive à l'étape 2.
+ * Shortcode [resatable event="slug"] : affiche la page publique de réservation (app React src/front).
  *
  * @package Resatable
  */
@@ -18,7 +17,8 @@ class Shortcode {
 
 	public static function render( $atts ): string {
 		$atts  = shortcode_atts( [ 'event' => '' ], $atts, 'resatable' );
-		$event = Events::get_by_slug( sanitize_title( $atts['event'] ) );
+		$slug  = sanitize_title( $atts['event'] );
+		$event = $slug ? Events::get_by_slug( $slug ) : null;
 
 		if ( ! $event ) {
 			return current_user_can( 'manage_resatable' )
@@ -26,11 +26,31 @@ class Shortcode {
 				: '';
 		}
 
+		self::enqueue();
+
 		return sprintf(
-			'<div class="resatable" style="background:#121212;color:#fff;padding:1.5rem;border-radius:8px;font-family:Roboto,system-ui,sans-serif">'
-			. '<h2 style="color:%s;margin:0 0 .5rem">%s</h2><p style="margin:0">La réservation des tables arrive bientôt.</p></div>',
+			'<div class="rt-root" data-event="%1$s" style="--rt-primary:%2$s;--rt-secondary:%3$s"><noscript>La réservation des tables nécessite JavaScript.</noscript></div>',
+			esc_attr( $event['slug'] ),
 			esc_attr( $event['color_primary'] ),
-			esc_html( $event['name'] )
+			esc_attr( $event['color_secondary'] )
 		);
+	}
+
+	private static function enqueue(): void {
+		$asset_file = RESATABLE_DIR . 'build/front.asset.php';
+		if ( wp_script_is( 'resatable-front', 'enqueued' ) || ! file_exists( $asset_file ) ) {
+			return;
+		}
+		$asset = require $asset_file;
+
+		wp_enqueue_script( 'resatable-front', RESATABLE_URL . 'build/front.js', $asset['dependencies'], $asset['version'], true );
+		wp_enqueue_style( 'resatable-front', RESATABLE_URL . 'build/front.css', [], $asset['version'] );
+
+		$config = [ 'restUrl' => rest_url( 'resatable/v1/public/' ) ];
+		// Les orgas connecté·es peuvent prévisualiser un événement en brouillon.
+		if ( current_user_can( 'manage_resatable' ) ) {
+			$config['nonce'] = wp_create_nonce( 'wp_rest' );
+		}
+		wp_add_inline_script( 'resatable-front', 'window.resatableFront = ' . wp_json_encode( $config ) . ';', 'before' );
 	}
 }

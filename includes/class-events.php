@@ -231,6 +231,15 @@ class Events {
 		return self::get( $id );
 	}
 
+	public static function check_gm_token( int $id, string $token ): bool {
+		global $wpdb;
+		if ( '' === $token ) {
+			return false;
+		}
+		$real = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT gm_token FROM ' . self::table( 'events' ) . ' WHERE id = %d', $id ) );
+		return '' !== $real && hash_equals( $real, $token );
+	}
+
 	public static function exists( int $id ): bool {
 		global $wpdb;
 		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table( 'events' ) . ' WHERE id = %d', $id ) );

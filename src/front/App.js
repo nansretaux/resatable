@@ -1,0 +1,353 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { createApi, tokenStore } from './api';
+import { ThemeVars, Toast } from './ui';
+import Identify from './Identify';
+import { GameCard, GameDetail, GameMini } from './Games';
+import { EMPTY_FILTERS, Filters, applyFilters } from './Filters';
+import { dayLong, eventDates, eventDayOf } from './format';
+
+function Section( { title, id, children } ) {
+	return (
+		<section className="rt-section" id={ id }>
+			<h2 className="rt-h2">{ title }</h2>
+			{ children }
+		</section>
+	);
+}
+
+function MiniList( { games, days, onOpen, empty } ) {
+	if ( ! games.length ) {
+		return empty;
+	}
+	return (
+		<div className="rt-minis">
+			{ games.map( ( g ) => (
+				<GameMini key={ g.id } game={ g } days={ days } onOpen={ onOpen } />
+			) ) }
+		</div>
+	);
+}
+
+const readHashId = () => {
+	const m = window.location.hash.match( /^#table-(\d+)$/ );
+	return m ? Number( m[ 1 ] ) : null;
+};
+
+export default function App( { slug, themeVars } ) {
+	const mj = useMemo( () => new URLSearchParams( window.location.search ).get( 'mj' ) || '', [] );
+	const tokenRef = useRef( tokenStore.get( slug ) );
+	const api = useMemo( () => createApi( slug, () => tokenRef.current ), [ slug ] );
+
+	const [ state, setState ] = useState( null );
+	const [ loadError, setLoadError ] = useState( null );
+	const [ identifying, setIdentifying ] = useState( false );
+	const [ detailId, setDetailId ] = useState( readHashId );
+	const [ filters, setFilters ] = useState( EMPTY_FILTERS );
+	const [ busy, setBusy ] = useState( false );
+	const [ toast, setToast ] = useState( null );
+	const pending = useRef( null );
+	const toastTimer = useRef();
+
+	const notify = useCallback( ( message, tone = 'info' ) => {
+		clearTimeout( toastTimer.current );
+		setToast( { message, tone, id: Date.now() } );
+		toastTimer.current = setTimeout( () => setToast( null ), 4000 );
+	}, [] );
+
+	const forgetIdentity = () => {
+		tokenRef.current = null;
+		tokenStore.set( slug, null );
+	};
+
+	const apply = useCallback( ( data ) => {
+		if ( ! data.me && tokenRef.current ) {
+			forgetIdentity(); // Jeton périmé.
+		}
+		setState( data );
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [] );
+
+	useEffect( () => {
+		( async () => {
+			try {
+				let data = await api.load( mj );
+				// Une personne déjà identifiée qui arrive par le lien MJ devient MJ.
+				if ( data.gm_link === 'valid' && data.me && ! data.me.is_gm ) {
+					data = await api.becomeGm( mj );
+				}
+				apply( data );
+			} catch ( e ) {
+				setLoadError( e.message );
+			}
+		} )();
+	}, [ api, mj, apply ] );
+
+	const openDetail = ( id ) => {
+		setDetailId( id );
+		window.history.replaceState( null, '', id ? `#table-${ id }` : window.location.pathname + window.location.search );
+	};
+
+	if ( loadError ) {
+		return (
+			<ThemeVars.Provider value={ themeVars }>
+				<div className="rt-scope rt-app">
+					<p className="rt-empty">{ loadError }</p>
+				</div>
+			</ThemeVars.Provider>
+		);
+	}
+	if ( ! state ) {
+		return (
+			<div className="rt-scope rt-app" aria-busy="true">
+				<p className="rt-empty">Chargement des tables…</p>
+			</div>
+		);
+	}
+
+	const { event, games, me, catalog } = state;
+	const days = event.days;
+	const gmLinkValid = state.gm_link === 'valid';
+	const gmContext = !! me?.is_gm || gmLinkValid;
+	const eventOpen = event.status === 'open';
+
+	const isBooked = ( id ) => !! me?.bookings.includes( id );
+	const isFavorite = ( id ) => !! me?.favorites.includes( id );
+
+	const myGmGames = me ? games.filter( ( g ) => g.gm.id === me.id ) : [];
+	const myBookings = me ? games.filter( ( g ) => isBooked( g.id ) ) : [];
+	const myFavorites = me ? games.filter( ( g ) => isFavorite( g.id ) ) : [];
+
+	const shown = applyFilters( games, filters, days );
+	const byDay = days
+		.map( ( d ) => ( { date: d.date, games: shown.filter( ( g ) => eventDayOf( g.starts_at, days ) === d.date ) } ) )
+		.filter( ( d ) => d.games.length );
+
+	const detail = detailId ? games.find( ( g ) => g.id === detailId ) : null;
+
+	/** Exécute l'action tout de suite si la personne est identifiée, sinon après l'identification. */
+	const requireIdentity = ( action ) => {
+		if ( me ) {
+			action();
+			return;
+		}
+		pending.current = action;
+		setIdentifying( true );
+	};
+
+	const run = async ( request, success ) => {
+		setBusy( true );
+		try {
+			apply( await request() );
+			if ( success ) {
+				notify( success, 'success' );
+			}
+		} catch ( e ) {
+			if ( e.status === 401 ) {
+				forgetIdentity();
+				setState( ( s ) => ( { ...s, me: null } ) );
+			}
+			notify( e.message, 'error' );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	const toggleFavorite = ( game ) =>
+		requireIdentity( () => run( () => api.favorite( game.id, ! isFavorite( game.id ) ) ) );
+	const book = ( game ) =>
+		requireIdentity( () => run( () => api.book( game.id ), `Tu es inscrit·e à « ${ game.title } » !` ) );
+	const unbook = ( game ) => run( () => api.unbook( game.id ), 'Ton inscription est annulée.' );
+
+	const onIdentified = ( data ) => {
+		tokenRef.current = data.token;
+		tokenStore.set( slug, data.token );
+		apply( data );
+		setIdentifying( false );
+		notify( `Bienvenue ${ data.me.pseudo } !`, 'success' );
+		const action = pending.current;
+		pending.current = null;
+		if ( action ) {
+			// Le favori ou l'inscription demandé·e avant l'identification.
+			setTimeout( action, 0 );
+		}
+	};
+
+	const logout = () => {
+		forgetIdentity();
+		setState( ( s ) => ( { ...s, me: null } ) );
+	};
+
+	const scrollToAll = () =>
+		document.getElementById( `rt-all-${ slug }` )?.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+
+	const emptyNote = ( text ) => <p className="rt-empty">{ text }</p>;
+
+	return (
+		<ThemeVars.Provider value={ themeVars }>
+			<div className="rt-scope rt-app">
+				{ state.preview && (
+					<p className="rt-banner">
+						Aperçu orga : cet événement est en brouillon, le public ne le voit pas encore.
+					</p>
+				) }
+				{ state.gm_link === 'invalid' && (
+					<p className="rt-banner rt-banner--warn">
+						Ce lien MJ n’est plus valide. Tu peux t’inscrire comme joueureuse ; pour
+						créer une table, demande le nouveau lien aux orgas.
+					</p>
+				) }
+
+				<header className="rt-hero">
+					<h1 className="rt-h1">{ event.name }</h1>
+					<p className="rt-muted">
+						{ eventDates( days ) }
+						{ event.location && ` · ${ event.location }` }
+					</p>
+				</header>
+
+				<div className="rt-welcome">
+					{ me ? (
+						<>
+							<p>
+								Bienvenue <strong>{ me.pseudo }</strong> <span className="rt-muted">({ me.email })</span> !
+							</p>
+							<button type="button" className="rt-link" onClick={ logout }>
+								Ce n’est pas moi
+							</button>
+						</>
+					) : (
+						<>
+							<p>
+								Bienvenue ! Avant de { gmContext ? 'créer ou ' : '' }t’inscrire à une table, tu
+								dois t’identifier.
+							</p>
+							<button type="button" className="rt-btn rt-btn--primary" onClick={ () => setIdentifying( true ) }>
+								M’identifier
+							</button>
+						</>
+					) }
+				</div>
+
+				{ event.status === 'closed' && (
+					<p className="rt-banner rt-banner--warn">Les inscriptions sont fermées.</p>
+				) }
+
+				{ gmContext && (
+					<Section title="Mes tables comme MJ">
+						{ me ? (
+							<>
+								<MiniList games={ myGmGames } days={ days } onOpen={ openDetail } empty={ null } />
+								<button
+									type="button"
+									className="rt-btn rt-btn--primary"
+									onClick={ () => notify( 'La création de table arrive très bientôt !' ) }
+								>
+									Créer ma table
+								</button>
+							</>
+						) : (
+							emptyNote( 'Identifie-toi pour créer une table.' )
+						) }
+					</Section>
+				) }
+
+				<Section title={ gmContext ? 'Mes tables comme joueureuse' : 'Mes tables' }>
+					{ me ? (
+						<>
+							<MiniList games={ myBookings } days={ days } onOpen={ openDetail } empty={ null } />
+							<button type="button" className="rt-btn rt-btn--ghost" onClick={ scrollToAll }>
+								Réserver une table
+							</button>
+						</>
+					) : (
+						emptyNote( 'Identifie-toi pour choisir une table.' )
+					) }
+				</Section>
+
+				<Section title="Mes tables favorites">
+					{ me ? (
+						<MiniList
+							games={ myFavorites }
+							days={ days }
+							onOpen={ openDetail }
+							empty={ emptyNote( 'Clique sur les ☆ des tables proposées.' ) }
+						/>
+					) : (
+						emptyNote( 'Identifie-toi pour mettre des tables en favori.' )
+					) }
+				</Section>
+
+				<Section title="Toutes les tables" id={ `rt-all-${ slug }` }>
+					<Filters
+						filters={ filters }
+						onChange={ setFilters }
+						games={ games }
+						days={ days }
+						catalog={ catalog }
+						shown={ shown.length }
+					/>
+					{ ! games.length && emptyNote( 'Aucune table proposée pour l’instant. Reviens bientôt !' ) }
+					{ games.length > 0 && ! shown.length && (
+						<p className="rt-empty">
+							Aucune table ne correspond à tes filtres.{ ' ' }
+							<button type="button" className="rt-link" onClick={ () => setFilters( EMPTY_FILTERS ) }>
+								Tout effacer
+							</button>
+						</p>
+					) }
+					{ byDay.map( ( d ) => (
+						<div key={ d.date } className="rt-day">
+							{ days.length > 1 && <h3 className="rt-day__title">{ dayLong( d.date ) }</h3> }
+							<div className="rt-cards">
+								{ d.games.map( ( g ) => (
+									<GameCard
+										key={ g.id }
+										game={ g }
+										days={ days }
+										catalog={ catalog }
+										favorite={ isFavorite( g.id ) }
+										booked={ isBooked( g.id ) }
+										onOpen={ openDetail }
+										onFavorite={ toggleFavorite }
+									/>
+								) ) }
+							</div>
+						</div>
+					) ) }
+				</Section>
+
+				{ detail && (
+					<GameDetail
+						game={ detail }
+						days={ days }
+						catalog={ catalog }
+						me={ me }
+						eventOpen={ eventOpen }
+						favorite={ isFavorite( detail.id ) }
+						booked={ isBooked( detail.id ) }
+						busy={ busy }
+						onClose={ () => openDetail( null ) }
+						onFavorite={ toggleFavorite }
+						onBook={ book }
+						onUnbook={ unbook }
+					/>
+				) }
+
+				{ identifying && (
+					<Identify
+						api={ api }
+						mj={ gmLinkValid ? mj : '' }
+						gmContext={ gmContext }
+						onDone={ onIdentified }
+						onClose={ () => {
+							pending.current = null;
+							setIdentifying( false );
+						} }
+					/>
+				) }
+
+				<Toast toast={ toast } />
+			</div>
+		</ThemeVars.Provider>
+	);
+}

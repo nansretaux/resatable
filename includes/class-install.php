@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Install {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 
 	public static function activate(): void {
 		self::create_tables();
@@ -80,10 +80,11 @@ class Install {
 				pseudo varchar(100) NOT NULL DEFAULT '',
 				email varchar(190) NOT NULL DEFAULT '',
 				is_gm tinyint(1) NOT NULL DEFAULT 0,
+				token varchar(64) NOT NULL DEFAULT '',
 				created_at datetime NOT NULL,
 				PRIMARY KEY  (id),
-				KEY event_id (event_id),
-				KEY email (email)
+				UNIQUE KEY event_email (event_id,email),
+				KEY token (token)
 			) $c;",
 			"CREATE TABLE {$p}games (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

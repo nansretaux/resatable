@@ -1,0 +1,98 @@
+<?php
+/**
+ * Listes de référence : thèmes, triggers warnings, outils de sécurité émotionnelle.
+ * Les autres assos peuvent les adapter avec le filtre « resatable_catalog ».
+ *
+ * @package Resatable
+ */
+
+namespace Resatable;
+
+defined( 'ABSPATH' ) || exit;
+
+class Catalog {
+
+	public static function get(): array {
+		$catalog = [
+			'themes'   => [
+				'fantasy'         => 'Fantastique',
+				'medieval'        => 'Médiéval',
+				'sf'              => 'Science-fiction',
+				'horreur'         => 'Horreur',
+				'enquete'         => 'Enquête',
+				'post-apo'        => 'Post-apocalyptique',
+				'contemporain'    => 'Contemporain',
+				'historique'      => 'Historique',
+				'humour'          => 'Humour',
+				'cyberpunk'       => 'Cyberpunk',
+				'steampunk'       => 'Steampunk',
+				'super-heros'     => 'Super-héros',
+				'western'         => 'Western',
+				'pirates'         => 'Pirates',
+				'mythologie'      => 'Mythologie',
+				'contes'          => 'Contes',
+				'survie'          => 'Survie',
+				'intrigue'        => 'Intrigue politique',
+				'exploration'     => 'Exploration',
+				'debutant'        => 'Débutant·es bienvenu·es',
+			],
+			'triggers' => [
+				'violence'      => [ 'Violence', 'Combats, blessures ou violence physique décrite.' ],
+				'gore'          => [ 'Sang, gore', 'Descriptions de sang, de blessures graves ou de corps mutilés.' ],
+				'mort'          => [ 'Mort', 'Mort de personnages, deuil, cadavres.' ],
+				'violence-sex'  => [ 'Violences sexuelles', 'Évocation ou mention d’agressions sexuelles.' ],
+				'suicide'       => [ 'Suicide, automutilation', 'Évocation de suicide ou d’automutilation.' ],
+				'enfants'       => [ 'Enfants en danger', 'Maltraitance ou mise en danger d’enfants.' ],
+				'torture'       => [ 'Torture', 'Scènes ou évocation de torture.' ],
+				'phobies'       => [ 'Phobies', 'Araignées, insectes, serpents, noyade, hauteur…' ],
+				'enfermement'   => [ 'Enfermement', 'Espaces clos, emprisonnement, claustrophobie.' ],
+				'drogues'       => [ 'Drogues, addictions', 'Consommation de drogues ou d’alcool, dépendance.' ],
+				'discrim'       => [ 'Discriminations', 'Racisme, sexisme, LGBTphobies ou autres discriminations dans la fiction.' ],
+				'sante-mentale' => [ 'Santé mentale', 'Folie, troubles psychiques, perte de contrôle.' ],
+				'maladie'       => [ 'Maladie, handicap', 'Maladies graves, épidémies, handicap.' ],
+				'harcelement'   => [ 'Harcèlement', 'Harcèlement, emprise, manipulation.' ],
+				'body-horror'   => [ 'Body horror', 'Transformations ou déformations du corps.' ],
+				'animaux'       => [ 'Animaux maltraités', 'Violence envers des animaux.' ],
+				'guerre'        => [ 'Guerre', 'Conflits armés, massacres, crimes de guerre.' ],
+			],
+			'safety'   => [
+				'session-zero'  => [ 'Session zéro', 'Avant de jouer, la table discute du ton de la partie, des thèmes attendus et des limites de chacun·e.' ],
+				'lignes-voiles' => [ 'Lignes et voiles', 'Les lignes sont des sujets exclus de la partie. Les voiles sont des sujets présents mais traités hors champ, sans détails.' ],
+				'carte-x'       => [ 'Carte X', 'Une carte posée sur la table : quiconque la touche fait retirer ou modifier le contenu en cours, sans avoir à se justifier.' ],
+				'script-change' => [ 'Script Change', 'Comme une télécommande : pause, retour en arrière ou avance rapide pour ajuster une scène.' ],
+				'porte-ouverte' => [ 'Porte ouverte', 'Chacun·e peut quitter la table ou faire une pause à tout moment, sans avoir à se justifier.' ],
+				'check-in'      => [ 'Check-in', 'Le ou la MJ demande régulièrement à la table comment ça va.' ],
+				'feu-tricolore' => [ 'Feu tricolore', 'Des cartes verte, orange et rouge pour signaler son niveau de confort.' ],
+				'debrief'       => [ 'Débriefing', 'Un temps d’échange à la fin de la partie sur ce qui a été vécu.' ],
+			],
+		];
+
+		return apply_filters( 'resatable_catalog', $catalog );
+	}
+
+	/**
+	 * Format envoyé au navigateur : listes de { id, label, description? }.
+	 */
+	public static function public(): array {
+		$c   = self::get();
+		$map = fn( $items ) => array_map(
+			fn( $id, $v ) => is_array( $v )
+				? [
+					'id'          => (string) $id,
+					'label'       => $v[0],
+					'description' => $v[1] ?? '',
+				]
+				: [
+					'id'    => (string) $id,
+					'label' => $v,
+				],
+			array_keys( $items ),
+			array_values( $items )
+		);
+		return [
+			'themes'   => $map( $c['themes'] ),
+			'triggers' => $map( $c['triggers'] ),
+			'safety'   => $map( $c['safety'] ),
+		];
+	}
+}

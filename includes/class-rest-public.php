@@ -1,0 +1,245 @@
+<?php
+/**
+ * Routes REST publiques de la page de réservation.
+ * La personne est reconnue par l'en-tête X-Resatable-Token (jeton reçu à l'identification).
+ *
+ * @package Resatable
+ */
+
+namespace Resatable;
+
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+
+defined( 'ABSPATH' ) || exit;
+
+class Rest_Public {
+
+	const NS = 'resatable/v1';
+
+	public static function init(): void {
+		add_action( 'rest_api_init', [ self::class, 'routes' ] );
+	}
+
+	public static function routes(): void {
+		$base = '/public/events/(?P<slug>[a-z0-9-]+)';
+		$open = '__return_true';
+		$game = $base . '/games/(?P<id>\d+)';
+
+		register_rest_route(
+			self::NS,
+			$base,
+			[
+				'methods'             => 'GET',
+				'callback'            => [ self::class, 'get_state' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
+			$base . '/identify',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ self::class, 'identify' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
+			$base . '/me/gm',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ self::class, 'become_gm' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
+			$game . '/booking',
+			[
+				'methods'             => 'POST, DELETE',
+				'callback'            => [ self::class, 'booking' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
+			$game . '/favorite',
+			[
+				'methods'             => 'POST, DELETE',
+				'callback'            => [ self::class, 'favorite' ],
+				'permission_callback' => $open,
+			]
+		);
+	}
+
+	/**
+	 * Événement visible ? Les brouillons ne sont visibles que des orgas connecté·es.
+	 *
+	 * @return array|WP_Error
+	 */
+	private static function event( WP_REST_Request $r ) {
+		$event = Events::get_by_slug( (string) $r['slug'] );
+		if ( ! $event ) {
+			return new WP_Error( 'not_found', 'Événement introuvable.', [ 'status' => 404 ] );
+		}
+		if ( 'draft' === $event['status'] && ! current_user_can( 'manage_resatable' ) ) {
+			return new WP_Error( 'not_open', 'Les inscriptions ne sont pas encore ouvertes. Reviens bientôt !', [ 'status' => 403 ] );
+		}
+		return $event;
+	}
+
+	private static function person( array $event, WP_REST_Request $r ): ?object {
+		return People::by_token( (int) $event['id'], (string) $r->get_header( 'X-Resatable-Token' ) );
+	}
+
+	/**
+	 * Tout ce dont la page a besoin, en une seule réponse.
+	 */
+	private static function state( array $event, ?object $person, string $mj = '' ): WP_REST_Response {
+		$days = $event['days'];
+
+		$data = [
+			'event'   => [
+				'slug'            => $event['slug'],
+				'name'            => $event['name'],
+				'location'        => $event['location'],
+				'days'            => $days,
+				'color_primary'   => $event['color_primary'],
+				'color_secondary' => $event['color_secondary'],
+				'status'          => $event['status'],
+				'players_min'     => $event['settings']['players_min'],
+				'players_max'     => $event['settings']['players_max'],
+				'max_duration'    => $event['settings']['max_duration'],
+			],
+			'catalog' => Catalog::public(),
+			'games'   => Games::public_list( $event ),
+			'me'      => $person ? [
+				'id'        => (int) $person->id,
+				'pseudo'    => $person->pseudo,
+				'email'     => $person->email,
+				'is_gm'     => (bool) $person->is_gm,
+				'bookings'  => Games::person_bookings( (int) $person->id ),
+				'favorites' => Games::person_favorites( (int) $person->id ),
+			] : null,
+			'gm_link' => '' === $mj ? null : ( Events::check_gm_token( (int) $event['id'], $mj ) ? 'valid' : 'invalid' ),
+			'preview' => 'draft' === $event['status'],
+		];
+
+		$response = new WP_REST_Response( $data );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	public static function get_state( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		return self::state( $event, self::person( $event, $r ), (string) $r->get_param( 'mj' ) );
+	}
+
+	public static function identify( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		if ( ! self::rate_limit( 'identify', 30 ) ) {
+			return new WP_Error( 'too_many', 'Trop de tentatives, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+		}
+
+		$mj = (string) $r->get_param( 'mj' );
+		if ( '' !== $mj && ! Events::check_gm_token( (int) $event['id'], $mj ) ) {
+			return new WP_Error( 'invalid_gm_link', 'Ce lien MJ n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
+		}
+
+		$choice = (string) $r->get_param( 'pseudo_choice' );
+		$person = People::identify(
+			(int) $event['id'],
+			(string) $r->get_param( 'pseudo' ),
+			(string) $r->get_param( 'email' ),
+			in_array( $choice, [ 'keep', 'update' ], true ) ? $choice : '',
+			'' !== $mj
+		);
+		if ( is_wp_error( $person ) ) {
+			return $person;
+		}
+
+		$response = self::state( $event, $person, $mj );
+		$data     = $response->get_data();
+		$data['token'] = $person->token;
+		$response->set_data( $data );
+		return $response;
+	}
+
+	public static function become_gm( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		$person = self::person( $event, $r );
+		if ( ! $person ) {
+			return self::not_identified();
+		}
+		$mj = (string) $r->get_param( 'mj' );
+		if ( ! Events::check_gm_token( (int) $event['id'], $mj ) ) {
+			return new WP_Error( 'invalid_gm_link', 'Ce lien MJ n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
+		}
+		People::make_gm( $person );
+		return self::state( $event, People::by_token( (int) $event['id'], $person->token ), $mj );
+	}
+
+	public static function booking( WP_REST_Request $r ) {
+		return self::mutate(
+			$r,
+			fn( $event, $person, $id ) => 'DELETE' === $r->get_method()
+				? Games::unbook( $event, $person, $id )
+				: Games::book( $event, $person, $id )
+		);
+	}
+
+	public static function favorite( WP_REST_Request $r ) {
+		return self::mutate(
+			$r,
+			fn( $event, $person, $id ) => Games::set_favorite( $event, $person, $id, 'DELETE' !== $r->get_method() )
+		);
+	}
+
+	private static function mutate( WP_REST_Request $r, callable $action ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		$person = self::person( $event, $r );
+		if ( ! $person ) {
+			return self::not_identified();
+		}
+		if ( ! self::rate_limit( 'mutate', 120 ) ) {
+			return new WP_Error( 'too_many', 'Trop d’actions d’un coup, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+		}
+		$result = $action( $event, $person, (int) $r['id'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return self::state( $event, $person );
+	}
+
+	private static function not_identified(): WP_Error {
+		return new WP_Error( 'not_identified', 'Identifie-toi d’abord.', [ 'status' => 401 ] );
+	}
+
+	/**
+	 * Limite simple par adresse IP sur 10 minutes, contre les robots.
+	 */
+	private static function rate_limit( string $bucket, int $max ): bool {
+		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+		$key = 'rt_rl_' . $bucket . '_' . md5( $ip );
+		$n   = (int) get_transient( $key );
+		if ( $n >= $max ) {
+			return false;
+		}
+		set_transient( $key, $n + 1, 10 * MINUTE_IN_SECONDS );
+		return true;
+	}
+}
