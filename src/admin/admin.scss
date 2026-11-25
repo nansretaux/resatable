@@ -166,3 +166,260 @@
 		}
 	}
 }
+
+// Tableau de bord des orgas
+.rt-admin--wide {
+	max-width: 1400px;
+}
+
+.rt-admin {
+	.rt-header__stats {
+		display: flex;
+		gap: 20px;
+		font-size: 14px;
+
+		strong {
+			font-size: 20px;
+		}
+	}
+
+	.rt-tabs .components-tab-panel__tabs {
+		margin-bottom: 16px;
+		border-bottom: 1px solid #dcdcde;
+	}
+
+	.rt-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 12px;
+
+		.components-base-control {
+			min-width: 260px;
+		}
+	}
+
+	.rt-dot {
+		display: inline-block;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		vertical-align: middle;
+	}
+
+	.rt-add-person {
+		margin-top: 20px;
+	}
+
+	// Grille d'occupation
+	.rt-occ__toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 12px;
+	}
+
+	.rt-occ__legend {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 13px;
+
+		i {
+			display: inline-block;
+			width: 14px;
+			height: 14px;
+			margin-left: 10px;
+			border-radius: 3px;
+		}
+	}
+
+	.is-closed {
+		background: #c3c4c7;
+	}
+
+	.is-free {
+		background: #b8e6c6;
+	}
+
+	.is-busy {
+		background: #d63638;
+	}
+
+	.rt-occ__grid {
+		background: #fff;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+		padding: 8px 12px 12px;
+		overflow-x: auto;
+	}
+
+	.rt-occ__space {
+		margin-top: 12px;
+	}
+
+	.rt-occ__space-title {
+		margin-bottom: 4px;
+		font-size: 13px;
+	}
+
+	.rt-occ__row {
+		display: flex;
+		align-items: center;
+		min-width: 900px;
+		height: 34px;
+		margin-bottom: 3px;
+
+		&--axis {
+			height: 22px;
+		}
+	}
+
+	.rt-occ__label {
+		flex: none;
+		width: 80px;
+		font-size: 12px;
+		color: #50575e;
+	}
+
+	.rt-occ__track {
+		position: relative;
+		flex: 1;
+		height: 100%;
+		background: #c3c4c7;
+		border-radius: 3px;
+
+		.rt-occ__row--axis & {
+			background: none;
+		}
+	}
+
+	.rt-occ__tick {
+		position: absolute;
+		top: 2px;
+		transform: translateX(-50%);
+		font-size: 11px;
+		color: #50575e;
+	}
+
+	.rt-occ__free {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		border: 0;
+		padding: 0;
+		background: #b8e6c6;
+		cursor: copy;
+
+		&:hover {
+			background: #9fdcb2;
+		}
+	}
+
+	.rt-occ__game {
+		position: absolute;
+		top: 2px;
+		bottom: 2px;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		overflow: hidden;
+		padding: 0 6px;
+		border: 0;
+		border-radius: 3px;
+		background: #d63638;
+		color: #fff;
+		text-align: left;
+		white-space: nowrap;
+		cursor: pointer;
+		font-size: 12px;
+		line-height: 1.2;
+
+		span {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			font-weight: 600;
+		}
+
+		small {
+			opacity: 0.9;
+		}
+
+		&:hover {
+			background: #b32d2e;
+		}
+	}
+}
+
+// Popup de table (rendue hors de .rt-admin)
+.rt-game-modal {
+	.rt-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: 12px 16px;
+		margin-bottom: 12px;
+	}
+
+	.components-base-control {
+		margin-bottom: 12px;
+	}
+
+	.rt-hint {
+		color: #757575;
+		font-size: 12px;
+	}
+
+	.rt-chipset {
+		margin: 12px 0;
+
+		legend {
+			font-weight: 600;
+			margin-bottom: 6px;
+		}
+
+		.components-button {
+			margin: 0 6px 6px 0;
+		}
+	}
+
+	.rt-alts-admin {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		margin-top: 8px;
+	}
+
+	.rt-modal-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 16px 0;
+
+		> span {
+			flex: 1;
+		}
+	}
+
+	.rt-players {
+		padding-top: 12px;
+		border-top: 1px solid #dcdcde;
+
+		ul {
+			margin: 8px 0 12px;
+		}
+	}
+
+	.rt-row {
+		display: flex;
+		align-items: flex-end;
+		gap: 12px;
+	}
+
+	.rt-grow {
+		flex: 1;
+	}
+}

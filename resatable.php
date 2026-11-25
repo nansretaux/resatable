@@ -25,6 +25,7 @@ define( 'RESATABLE_URL', plugin_dir_url( __FILE__ ) );
 require_once RESATABLE_DIR . 'includes/class-install.php';
 require_once RESATABLE_DIR . 'includes/class-events.php';
 require_once RESATABLE_DIR . 'includes/class-spaces.php';
+require_once RESATABLE_DIR . 'includes/class-log.php';
 require_once RESATABLE_DIR . 'includes/class-schedule.php';
 require_once RESATABLE_DIR . 'includes/class-catalog.php';
 require_once RESATABLE_DIR . 'includes/class-people.php';

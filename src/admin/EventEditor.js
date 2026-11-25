@@ -91,7 +91,7 @@ function RemindersField( { label, value, onChange } ) {
 	);
 }
 
-export default function EventEditor( { id, onBack, onCreated } ) {
+export default function EventEditor( { id, onBack, onCreated, onSaved, embedded = false } ) {
 	const [ event, setEvent ] = useState( id ? null : structuredClone( defaults ) );
 	const [ pages, setPages ] = useState( [] );
 	const [ saving, setSaving ] = useState( false );
@@ -151,6 +151,7 @@ export default function EventEditor( { id, onBack, onCreated } ) {
 			if ( ! id ) {
 				onCreated( saved.id );
 			}
+			onSaved?.( saved );
 		} catch ( e ) {
 			setNotice( { status: 'error', messages: errorMessages( e ) } );
 		} finally {
@@ -198,14 +199,16 @@ export default function EventEditor( { id, onBack, onCreated } ) {
 
 	return (
 		<div className="rt-admin">
-			<div className="rt-header">
-				<div>
-					<Button variant="link" onClick={ back }>
-						← Tous les événements
-					</Button>
-					<h1>{ event.id ? event.name || 'Événement' : 'Nouvel événement' }</h1>
+			{ ! embedded && (
+				<div className="rt-header">
+					<div>
+						<Button variant="link" onClick={ back }>
+							← Tous les événements
+						</Button>
+						<h1>{ event.id ? event.name || 'Événement' : 'Nouvel événement' }</h1>
+					</div>
 				</div>
-			</div>
+			) }
 
 			<Section title="Général">
 				<div className="rt-grid">

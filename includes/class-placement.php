@@ -72,6 +72,32 @@ class Placement {
 	}
 
 	/**
+	 * Un emplacement précis est-il libre (et l'espace ouvert) sur ce créneau ? Utilisé quand les orgas choisissent à la main.
+	 */
+	public static function is_free( array $event, int $space_id, int $spot, string $start, int $duration, int $exclude_game = 0 ): bool {
+		$window = Schedule::window_for( $event['days'], $start );
+		if ( ! $window || $start < $window['start'] ) {
+			return false;
+		}
+		$space = null;
+		foreach ( Spaces::for_event( (int) $event['id'] ) as $s ) {
+			if ( (int) $s['id'] === $space_id ) {
+				$space = $s;
+			}
+		}
+		if ( ! $space || $spot < 1 || $spot > $space['spot_count'] ) {
+			return false;
+		}
+		$open = self::space_window( $space, $window );
+		$end  = Schedule::add_minutes( $start, $duration );
+		if ( ! $open || $start < $open['start'] || $end > $open['end'] ) {
+			return false;
+		}
+		$busy = self::busy_spots( $space_id, $start, $end, (int) $event['settings']['gap_minutes'], $exclude_game );
+		return ! in_array( $spot, $busy, true );
+	}
+
+	/**
 	 * Horaires d'un espace pour une journée de l'événement (null si fermé ce jour-là).
 	 */
 	public static function space_window( array $space, array $window ): ?array {

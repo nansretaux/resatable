@@ -19,6 +19,7 @@ class Rest_Admin {
 
 	public static function init(): void {
 		add_action( 'rest_api_init', [ self::class, 'routes' ] );
+		add_action( 'rest_api_init', [ self::class, 'board_routes' ] );
 	}
 
 	public static function can_manage(): bool {
@@ -100,6 +101,169 @@ class Rest_Admin {
 				'permission_callback' => $perm,
 			]
 		);
+	}
+
+	/**
+	 * Routes du tableau de bord des orgas : tables, inscriptions, personnes.
+	 */
+	public static function board_routes(): void {
+		$perm = [ self::class, 'can_manage' ];
+		$base = '/admin/events/(?P<id>\d+)';
+		$add  = function ( string $path, string $methods, callable $callback ) use ( $perm, $base ) {
+			register_rest_route(
+				self::NS,
+				$base . $path,
+				[
+					'methods'             => $methods,
+					'callback'            => $callback,
+					'permission_callback' => $perm,
+				]
+			);
+		};
+
+		$add( '/board', 'GET', fn( WP_REST_Request $r ) => self::with_event( $r, fn( $e ) => true ) );
+
+		$add(
+			'/games',
+			'POST',
+			fn( WP_REST_Request $r ) => self::with_event(
+				$r,
+				function ( $event ) use ( $r ) {
+					$gm = self::resolve_person( $event, (array) $r->get_param( 'gm' ), true );
+					return is_wp_error( $gm ) ? $gm : Games::create( $event, $gm, (array) $r->get_json_params(), self::opts( $r ) );
+				}
+			)
+		);
+
+		$add(
+			'/games/(?P<game>\d+)',
+			'PUT, DELETE',
+			fn( WP_REST_Request $r ) => self::with_event(
+				$r,
+				function ( $event ) use ( $r ) {
+					if ( 'DELETE' === $r->get_method() ) {
+						return Games::cancel( $event, null, self::url_id( $r, 'game' ), [ 'orga' => true ] );
+					}
+					$opts = self::opts( $r );
+					if ( $r->get_param( 'gm' ) ) {
+						$gm = self::resolve_person( $event, (array) $r->get_param( 'gm' ), true );
+						if ( is_wp_error( $gm ) ) {
+							return $gm;
+						}
+						$opts['gm'] = $gm;
+					}
+					$ok = Games::update( $event, null, self::url_id( $r, 'game' ), (array) $r->get_json_params(), $opts );
+					return is_wp_error( $ok ) ? $ok : self::url_id( $r, 'game' );
+				}
+			)
+		);
+
+		$add(
+			'/games/(?P<game>\d+)/players',
+			'POST',
+			fn( WP_REST_Request $r ) => self::with_event(
+				$r,
+				function ( $event ) use ( $r ) {
+					$person = self::resolve_person( $event, (array) $r->get_json_params(), false );
+					return is_wp_error( $person ) ? $person : Games::book( $event, $person, self::url_id( $r, 'game' ), [ 'orga' => true ] );
+				}
+			)
+		);
+
+		$add(
+			'/games/(?P<game>\d+)/players/(?P<person>\d+)',
+			'DELETE',
+			fn( WP_REST_Request $r ) => self::with_event(
+				$r,
+				function ( $event ) use ( $r ) {
+					$person = People::get( (int) $event['id'], self::url_id( $r, 'person' ) );
+					return $person
+						? Games::unbook( $event, $person, self::url_id( $r, 'game' ), [ 'orga' => true ] )
+						: new WP_Error( 'not_found', 'Personne introuvable.', [ 'status' => 404 ] );
+				}
+			)
+		);
+
+		$add(
+			'/people',
+			'POST',
+			fn( WP_REST_Request $r ) => self::with_event(
+				$r,
+				function ( $event ) use ( $r ) {
+					$p = People::create_by_orga( (int) $event['id'], (string) $r['pseudo'], (string) $r['email'], (bool) $r['is_gm'] );
+					return is_wp_error( $p ) ? $p : (int) $p->id;
+				}
+			)
+		);
+
+		$add(
+			'/people/(?P<person>\d+)',
+			'PUT',
+			fn( WP_REST_Request $r ) => self::with_event(
+				$r,
+				function ( $event ) use ( $r ) {
+					$p = People::update_by_orga( (int) $event['id'], self::url_id( $r, 'person' ), (array) $r->get_json_params() );
+					return is_wp_error( $p ) ? $p : (int) $p->id;
+				}
+			)
+		);
+	}
+
+	/** Identifiant lu dans l'adresse (le corps de la requête peut contenir un autre « id »). */
+	private static function url_id( WP_REST_Request $r, string $key ): int {
+		return (int) ( $r->get_url_params()[ $key ] ?? 0 );
+	}
+
+	private static function opts( WP_REST_Request $r ): array {
+		return [
+			'orga'  => true,
+			'place' => (array) $r->get_param( 'place' ),
+		];
+	}
+
+	/**
+	 * MJ ou joueureuse désigné·e par les orgas : { id } d'une personne existante, ou { pseudo, email } pour l'ajouter.
+	 *
+	 * @return object|WP_Error
+	 */
+	private static function resolve_person( array $event, array $who, bool $as_gm ) {
+		if ( ! empty( $who['id'] ) ) {
+			$person = People::get( (int) $event['id'], (int) $who['id'] );
+			return $person ? $person : new WP_Error( 'not_found', 'Personne introuvable.', [ 'status' => 404 ] );
+		}
+		if ( empty( $who['pseudo'] ) ) {
+			return new WP_Error( 'missing_person', $as_gm ? 'Choisis le ou la MJ de la table.' : 'Choisis la personne à inscrire.', [ 'status' => 400 ] );
+		}
+		return People::create_by_orga( (int) $event['id'], (string) $who['pseudo'], (string) ( $who['email'] ?? '' ), $as_gm );
+	}
+
+	/**
+	 * Exécute l'action puis renvoie le tableau de bord à jour (avec « saved » = identifiant créé ou modifié).
+	 */
+	private static function with_event( WP_REST_Request $r, callable $action ) {
+		$event = Events::get( self::url_id( $r, 'id' ) );
+		if ( ! $event ) {
+			return new WP_Error( 'not_found', 'Événement introuvable.', [ 'status' => 404 ] );
+		}
+		$result = $action( $event );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		$board = self::board( $event );
+		if ( is_int( $result ) ) {
+			$board['saved'] = $result;
+		}
+		return new WP_REST_Response( $board );
+	}
+
+	private static function board( array $event ): array {
+		return [
+			'event'   => $event,
+			'games'   => Games::admin_list( $event ),
+			'people'  => People::all( (int) $event['id'] ),
+			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
+			'log'     => Log::recent( (int) $event['id'], 50 ),
+		];
 	}
 
 	/**

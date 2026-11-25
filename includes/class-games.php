@@ -69,11 +69,43 @@ class Games {
 				'pseudo' => (string) $row->gm_pseudo,
 			],
 			'space'        => [
+				'id'       => (int) $row->space_id,
 				'name'     => (string) $row->space_name,
 				'location' => (string) $row->space_location,
 			],
 			'spot'         => (int) $row->spot,
 		];
+	}
+
+	/**
+	 * Liste complète pour les orgas : tables actives avec MJ et inscrit·es (mails compris).
+	 */
+	public static function admin_list( array $event ): array {
+		global $wpdb;
+		$games = self::public_list( $event );
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT b.game_id, p.id, p.pseudo, p.email FROM ' . Events::table( 'bookings' ) . ' b
+				INNER JOIN ' . Events::table( 'games' ) . ' g ON g.id = b.game_id
+				INNER JOIN ' . Events::table( 'people' ) . " p ON p.id = b.person_id
+				WHERE g.event_id = %d AND g.status = 'active'
+				ORDER BY b.id",
+				$event['id']
+			)
+		);
+		$players = [];
+		foreach ( $rows ? $rows : [] as $row ) {
+			$players[ (int) $row->game_id ][] = [
+				'id'     => (int) $row->id,
+				'pseudo' => $row->pseudo,
+				'email'  => People::public_email( $row->email ),
+			];
+		}
+		foreach ( $games as &$game ) {
+			$game['players'] = $players[ $game['id'] ] ?? [];
+		}
+		unset( $game );
+		return $games;
 	}
 
 	/**
@@ -205,15 +237,44 @@ class Games {
 	}
 
 	/**
+	 * Message de conflit d'horaire, à la 2e personne pour le ou la MJ, à la 3e pour les orgas.
+	 */
+	private static function overlap_error( string $clash, bool $orga, object $person ): WP_Error {
+		$message = $orga
+			? sprintf( '%s est déjà sur « %s » à ce moment-là.', $person->pseudo, $clash )
+			: sprintf( 'Tu es déjà sur « %s » à ce moment-là. Choisis un autre horaire.', $clash );
+		return new WP_Error( 'overlap', $message, [ 'status' => 409 ] );
+	}
+
+	/**
+	 * Emplacement choisi à la main par les orgas : [space_id, spot] ou null pour le placement automatique.
+	 */
+	private static function manual_place( array $opts ): ?array {
+		if ( empty( $opts['place']['space_id'] ) || empty( $opts['place']['spot'] ) ) {
+			return null;
+		}
+		return [
+			'space_id' => (int) $opts['place']['space_id'],
+			'spot'     => (int) $opts['place']['spot'],
+		];
+	}
+
+	private static function spot_taken(): WP_Error {
+		return new WP_Error( 'spot_taken', 'Cet emplacement n’est pas libre sur ce créneau, ou l’espace est fermé à cette heure-là.', [ 'status' => 409 ] );
+	}
+
+	/**
+	 * @param array $opts orga (bool) : action d'un·e orga ; place : emplacement choisi à la main.
 	 * @return int|WP_Error Identifiant de la table créée.
 	 */
-	public static function create( array $event, object $gm, array $input ) {
+	public static function create( array $event, object $gm, array $input, array $opts = [] ) {
 		global $wpdb;
+		$orga = ! empty( $opts['orga'] );
 
-		if ( ! self::can_create( $event ) ) {
+		if ( ! $orga && ! self::can_create( $event ) ) {
 			return new WP_Error( 'closed', 'La création de tables est fermée pour cet événement.', [ 'status' => 403 ] );
 		}
-		if ( ! $gm->is_gm ) {
+		if ( ! $orga && ! $gm->is_gm ) {
 			return new WP_Error( 'not_gm', 'Seul·es les MJ peuvent créer une table. Utilise le lien MJ donné par les orgas.', [ 'status' => 403 ] );
 		}
 		$data = self::sanitize_input( $event, $input );
@@ -223,13 +284,21 @@ class Games {
 
 		$clash = Placement::person_conflict( (int) $event['id'], (int) $gm->id, $data['starts_at'], $data['duration_min'] );
 		if ( $clash ) {
-			return new WP_Error( 'overlap', sprintf( 'Tu es déjà sur « %s » à ce moment-là. Choisis un autre horaire.', $clash ), [ 'status' => 409 ] );
+			return self::overlap_error( $clash, $orga, $gm );
 		}
 
 		if ( ! self::lock( (int) $event['id'] ) ) {
 			return new WP_Error( 'busy', 'Beaucoup de monde en même temps, réessaie dans un instant.', [ 'status' => 503 ] );
 		}
-		$place = Placement::find( $event, $data['starts_at'], $data['duration_min'] );
+		$place = self::manual_place( $opts );
+		if ( $place ) {
+			if ( ! Placement::is_free( $event, $place['space_id'], $place['spot'], $data['starts_at'], $data['duration_min'] ) ) {
+				self::unlock( (int) $event['id'] );
+				return self::spot_taken();
+			}
+		} else {
+			$place = Placement::find( $event, $data['starts_at'], $data['duration_min'] );
+		}
 		if ( ! $place ) {
 			self::unlock( (int) $event['id'] );
 			return self::no_slot( $event, $data, (int) $gm->id );
@@ -254,6 +323,10 @@ class Games {
 		if ( ! $id ) {
 			return new WP_Error( 'db_error', 'Impossible d’enregistrer ta table, réessaie.', [ 'status' => 500 ] );
 		}
+		if ( $orga && ! $gm->is_gm ) {
+			People::make_gm( $gm ); // Une joueureuse à qui les orgas créent une table devient MJ.
+		}
+		Log::add( (int) $event['id'], $orga ? Log::orga() : $gm->pseudo, 'game_created', $id, [ 'title' => $data['title'] ] );
 		/** Pour le mail récapitulatif au ou à la MJ (étape 5). */
 		do_action( 'resatable_game_created', $id, $event );
 		return $id;
@@ -262,18 +335,22 @@ class Games {
 	/**
 	 * Modifie une table. Si l'horaire change, elle garde son emplacement quand c'est possible, sinon elle est replacée.
 	 *
+	 * @param object|null $person MJ de la table (null pour les orgas).
+	 * @param array       $opts   orga (bool), place (emplacement choisi à la main), gm (nouvelle personne MJ).
 	 * @return true|WP_Error
 	 */
-	public static function update( array $event, object $person, int $game_id, array $input ) {
+	public static function update( array $event, ?object $person, int $game_id, array $input, array $opts = [] ) {
 		global $wpdb;
+		$orga = ! empty( $opts['orga'] );
 
 		$game = self::find( (int) $event['id'], $game_id );
-		if ( ! $game || (int) $game->gm_id !== (int) $person->id ) {
+		if ( ! $game || ( ! $orga && ( ! $person || (int) $game->gm_id !== (int) $person->id ) ) ) {
 			return new WP_Error( 'not_found', 'Cette table n’existe pas ou n’est pas la tienne.', [ 'status' => 404 ] );
 		}
-		if ( 'closed' === $event['status'] ) {
+		if ( ! $orga && 'closed' === $event['status'] ) {
 			return new WP_Error( 'closed', 'Les modifications sont fermées pour cet événement.', [ 'status' => 403 ] );
 		}
+		$gm = ! empty( $opts['gm'] ) ? $opts['gm'] : ( $person ? $person : People::get( (int) $event['id'], (int) $game->gm_id ) );
 		$data = self::sanitize_input( $event, $input );
 		if ( is_wp_error( $data ) ) {
 			return $data;
@@ -284,24 +361,39 @@ class Games {
 			return new WP_Error( 'too_many_players', sprintf( '%d joueureuses sont déjà inscrit·es : le maximum ne peut pas être plus bas.', $booked ), [ 'status' => 409 ] );
 		}
 
-		$moved = $data['starts_at'] !== $game->starts_at || $data['duration_min'] !== (int) $game->duration_min;
-		$place = [
+		$manual    = self::manual_place( $opts );
+		$gm_change = (int) $gm->id !== (int) $game->gm_id;
+		$moved     = $data['starts_at'] !== $game->starts_at || $data['duration_min'] !== (int) $game->duration_min;
+		$place     = [
 			'space_id' => (int) $game->space_id,
 			'spot'     => (int) $game->spot,
 		];
 
-		if ( $moved ) {
-			$clash = Placement::person_conflict( (int) $event['id'], (int) $person->id, $data['starts_at'], $data['duration_min'], $game_id );
+		if ( $moved || $gm_change ) {
+			$clash = Placement::person_conflict( (int) $event['id'], (int) $gm->id, $data['starts_at'], $data['duration_min'], $game_id );
 			if ( $clash ) {
-				return new WP_Error( 'overlap', sprintf( 'Tu es déjà sur « %s » à ce moment-là. Choisis un autre horaire.', $clash ), [ 'status' => 409 ] );
+				return self::overlap_error( $clash, $orga, $gm );
 			}
+		}
+
+		$locked = false;
+		if ( $moved || ( $manual && $manual !== $place ) ) {
 			if ( ! self::lock( (int) $event['id'] ) ) {
 				return new WP_Error( 'busy', 'Beaucoup de monde en même temps, réessaie dans un instant.', [ 'status' => 503 ] );
 			}
-			$place = Placement::find( $event, $data['starts_at'], $data['duration_min'], $game_id, [ (int) $game->space_id, (int) $game->spot ] );
-			if ( ! $place ) {
-				self::unlock( (int) $event['id'] );
-				return self::no_slot( $event, $data, (int) $person->id, $game_id );
+			$locked = true;
+			if ( $manual ) {
+				if ( ! Placement::is_free( $event, $manual['space_id'], $manual['spot'], $data['starts_at'], $data['duration_min'], $game_id ) ) {
+					self::unlock( (int) $event['id'] );
+					return self::spot_taken();
+				}
+				$place = $manual;
+			} else {
+				$place = Placement::find( $event, $data['starts_at'], $data['duration_min'], $game_id, [ (int) $game->space_id, (int) $game->spot ] );
+				if ( ! $place ) {
+					self::unlock( (int) $event['id'] );
+					return self::no_slot( $event, $data, (int) $gm->id, $game_id );
+				}
 			}
 		}
 
@@ -310,15 +402,29 @@ class Games {
 			self::encode( $data ) + [
 				'space_id'   => $place['space_id'],
 				'spot'       => $place['spot'],
+				'gm_id'      => $gm->id,
 				'updated_at' => current_time( 'mysql' ),
 			],
 			[ 'id' => $game_id ]
 		);
-		if ( $moved ) {
+		if ( $locked ) {
 			self::unlock( (int) $event['id'] );
+		}
+		if ( $gm_change && ! $gm->is_gm ) {
+			People::make_gm( $gm );
 		}
 
 		$relocated = $moved || $place['space_id'] !== (int) $game->space_id || $place['spot'] !== (int) $game->spot;
+		Log::add(
+			(int) $event['id'],
+			$orga ? Log::orga() : $gm->pseudo,
+			'game_updated',
+			$game_id,
+			[
+				'title' => $data['title'],
+				'from'  => $relocated ? [ $game->starts_at, (int) $game->space_id, (int) $game->spot ] : null,
+			]
+		);
 		if ( $relocated && $booked ) {
 			/** Pour prévenir les inscrit·es par mail (étape 5). */
 			do_action( 'resatable_game_moved', $game, $game_id, $event );
@@ -328,14 +434,17 @@ class Games {
 	}
 
 	/**
+	 * @param object|null $person MJ de la table (null pour les orgas).
 	 * @return true|WP_Error
 	 */
-	public static function cancel( array $event, object $person, int $game_id ) {
+	public static function cancel( array $event, ?object $person, int $game_id, array $opts = [] ) {
 		global $wpdb;
+		$orga = ! empty( $opts['orga'] );
 		$game = self::find( (int) $event['id'], $game_id );
-		if ( ! $game || (int) $game->gm_id !== (int) $person->id ) {
+		if ( ! $game || ( ! $orga && ( ! $person || (int) $game->gm_id !== (int) $person->id ) ) ) {
 			return new WP_Error( 'not_found', 'Cette table n’existe pas ou n’est pas la tienne.', [ 'status' => 404 ] );
 		}
+		Log::add( (int) $event['id'], $orga ? Log::orga() : $person->pseudo, 'game_cancelled', $game_id, [ 'title' => $game->title ] );
 		$wpdb->update(
 			Events::table( 'games' ),
 			[
@@ -374,12 +483,15 @@ class Games {
 	}
 
 	/**
+	 * @param array $opts orga (bool) : les orgas inscrivent même hors ouverture et au-delà du plafond en ligne.
 	 * @return true|WP_Error
 	 */
-	public static function book( array $event, object $person, int $game_id ) {
+	public static function book( array $event, object $person, int $game_id, array $opts = [] ) {
 		global $wpdb;
+		$orga = ! empty( $opts['orga'] );
+		$who  = $orga ? $person->pseudo . ' est' : 'Tu es';
 
-		if ( 'open' !== $event['status'] ) {
+		if ( ! $orga && 'open' !== $event['status'] ) {
 			return new WP_Error( 'closed', 'Les inscriptions ne sont pas ouvertes.', [ 'status' => 403 ] );
 		}
 
@@ -398,7 +510,7 @@ class Games {
 			return $fail( new WP_Error( 'not_found', 'Cette table n’existe plus.', [ 'status' => 404 ] ) );
 		}
 		if ( (int) $game->gm_id === (int) $person->id ) {
-			return $fail( new WP_Error( 'own_game', 'Tu es MJ de cette table.', [ 'status' => 409 ] ) );
+			return $fail( new WP_Error( 'own_game', $who . ' MJ de cette table.', [ 'status' => 409 ] ) );
 		}
 		if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$bookings} WHERE game_id = %d AND person_id = %d", $game_id, $person->id ) ) ) {
 			$wpdb->query( 'COMMIT' );
@@ -406,7 +518,7 @@ class Games {
 		}
 
 		$ends_at = Schedule::add_minutes( $game->starts_at, (int) $game->duration_min );
-		if ( $ends_at <= Schedule::now() ) {
+		if ( ! $orga && $ends_at <= Schedule::now() ) {
 			return $fail( new WP_Error( 'ended', 'Cette partie est terminée.', [ 'status' => 409 ] ) );
 		}
 
@@ -415,7 +527,7 @@ class Games {
 		if ( $booked >= (int) $game->players_max ) {
 			return $fail( new WP_Error( 'full', 'Cette table est complète.', [ 'status' => 409 ] ) );
 		}
-		if ( $booked >= $capacity ) {
+		if ( ! $orga && $booked >= $capacity ) {
 			return $fail( new WP_Error( 'full_online', 'Complète en ligne, places restantes sur place.', [ 'status' => 409 ] ) );
 		}
 
@@ -439,8 +551,8 @@ class Games {
 		);
 		if ( $clash ) {
 			$message = (int) $clash->gm_id === (int) $person->id
-				? sprintf( 'Tu es MJ de « %s » sur ce créneau.', $clash->title )
-				: sprintf( 'Tu es déjà inscrit·e à « %s » sur ce créneau.', $clash->title );
+				? sprintf( '%s MJ de « %s » sur ce créneau.', $who, $clash->title )
+				: sprintf( '%s déjà inscrit·e à « %s » sur ce créneau.', $who, $clash->title );
 			return $fail( new WP_Error( 'overlap', $message, [ 'status' => 409 ] ) );
 		}
 
@@ -453,6 +565,7 @@ class Games {
 			]
 		);
 		$wpdb->query( 'COMMIT' );
+		Log::add( (int) $event['id'], $orga ? Log::orga() : $person->pseudo, 'booking_created', $game_id, [ 'person' => $person->pseudo ] );
 
 		/** Pour les mails (étape 5). */
 		do_action( 'resatable_booking_created', $game, $person, $event );
@@ -462,7 +575,7 @@ class Games {
 	/**
 	 * @return true|WP_Error
 	 */
-	public static function unbook( array $event, object $person, int $game_id ) {
+	public static function unbook( array $event, object $person, int $game_id, array $opts = [] ) {
 		global $wpdb;
 		$game = self::find( (int) $event['id'], $game_id );
 		if ( ! $game ) {
@@ -476,6 +589,7 @@ class Games {
 			]
 		);
 		if ( $deleted ) {
+			Log::add( (int) $event['id'], ! empty( $opts['orga'] ) ? Log::orga() : $person->pseudo, 'booking_cancelled', $game_id, [ 'person' => $person->pseudo ] );
 			/** Pour prévenir le ou la MJ par mail (étape 5). */
 			do_action( 'resatable_booking_cancelled', $game, $person, $event );
 		}
