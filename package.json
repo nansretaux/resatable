@@ -1,0 +1,24 @@
+{
+	"name": "resatable",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Plugin WordPress de réservation de tables de jeu de rôle pour les événements.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"build": "wp-scripts build admin=./src/admin/index.js",
+		"start": "wp-scripts start admin=./src/admin/index.js",
+		"env:start": "wp-env start",
+		"env:stop": "wp-env stop",
+		"zip": "npm run build && wp-scripts plugin-zip"
+	},
+	"files": [
+		"resatable.php",
+		"includes",
+		"build",
+		"readme.txt"
+	],
+	"devDependencies": {
+		"@wordpress/env": "^12.2.0",
+		"@wordpress/scripts": "^37.2.0"
+	}
+}

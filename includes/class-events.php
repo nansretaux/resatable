@@ -1,0 +1,372 @@
+<?php
+/**
+ * Événements : lecture, validation, enregistrement.
+ *
+ * @package Resatable
+ */
+
+namespace Resatable;
+
+use WP_Error;
+
+defined( 'ABSPATH' ) || exit;
+
+class Events {
+
+	const REMINDERS = [ '7d', '24h', '2h' ];
+	const GAPS      = [ 0, 15, 30 ];
+	const CAPS      = [ 0, 25, 33, 50, 66, 75 ];
+	const RELEASES  = [ 'manual', 'event_start', 'day_start' ];
+	const STATUSES  = [ 'draft', 'open', 'closed' ];
+
+	public static function table( string $name ): string {
+		global $wpdb;
+		return $wpdb->prefix . 'rt_' . $name;
+	}
+
+	public static function default_settings(): array {
+		return [
+			'max_duration'      => 240,
+			'players_min'       => 3,
+			'players_max'       => 5,
+			'spread_spaces'     => true,
+			'gap_minutes'       => 15,
+			'reminders_gm'      => [ '24h' ],
+			'reminders_players' => [ '24h' ],
+			'cap_percent'       => 0,
+			'cap_release'       => 'event_start',
+		];
+	}
+
+	/**
+	 * Valeurs d'un nouvel événement, utilisées par le formulaire d'admin.
+	 */
+	public static function default_event(): array {
+		return [
+			'id'              => null,
+			'name'            => '',
+			'slug'            => '',
+			'location'        => '',
+			'days'            => [
+				[
+					'date'  => wp_date( 'Y-m-d' ),
+					'start' => '10:00',
+					'end'   => '23:00',
+				],
+			],
+			'color_primary'   => '#e94560',
+			'color_secondary' => '#f5a623',
+			'settings'        => self::default_settings(),
+			'page_id'         => 0,
+			'status'          => 'draft',
+			'cap_released'    => false,
+			'spaces'          => [
+				[
+					'id'         => 0,
+					'name'       => 'Espace 1',
+					'location'   => '',
+					'spot_count' => 5,
+					'hours'      => null,
+				],
+			],
+			'links'           => null,
+		];
+	}
+
+	public static function all(): array {
+		global $wpdb;
+		$rows   = $wpdb->get_results( 'SELECT * FROM ' . self::table( 'events' ) . ' ORDER BY id DESC' );
+		$counts = $wpdb->get_results( 'SELECT event_id, COUNT(*) AS n FROM ' . self::table( 'spaces' ) . ' GROUP BY event_id', OBJECT_K );
+
+		return array_map(
+			function ( $row ) use ( $counts ) {
+				$event                = self::hydrate( $row );
+				$event['space_count'] = isset( $counts[ $row->id ] ) ? (int) $counts[ $row->id ]->n : 0;
+				return $event;
+			},
+			$rows ? $rows : []
+		);
+	}
+
+	public static function get( int $id ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table( 'events' ) . ' WHERE id = %d', $id ) );
+		if ( ! $row ) {
+			return null;
+		}
+		$event           = self::hydrate( $row );
+		$event['spaces'] = Spaces::for_event( $id );
+		return $event;
+	}
+
+	public static function get_by_slug( string $slug ): ?array {
+		global $wpdb;
+		$id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table( 'events' ) . ' WHERE slug = %s', $slug ) );
+		return $id ? self::get( $id ) : null;
+	}
+
+	private static function hydrate( object $row ): array {
+		$page_url = $row->page_id ? get_permalink( (int) $row->page_id ) : '';
+		$page     = $row->page_id ? get_post( (int) $row->page_id ) : null;
+
+		return [
+			'id'                 => (int) $row->id,
+			'name'               => $row->name,
+			'slug'               => $row->slug,
+			'location'           => $row->location,
+			'days'               => json_decode( $row->days, true ) ?: [],
+			'color_primary'      => $row->color_primary,
+			'color_secondary'    => $row->color_secondary,
+			'settings'           => array_merge( self::default_settings(), json_decode( $row->settings, true ) ?: [] ),
+			'page_id'            => (int) $row->page_id,
+			'page_has_shortcode' => $page ? has_shortcode( $page->post_content, 'resatable' ) : false,
+			'status'             => $row->status,
+			'cap_released'       => (bool) $row->cap_released,
+			'shortcode'          => '[resatable event="' . $row->slug . '"]',
+			'links'              => $page_url ? [
+				'players' => $page_url,
+				'gm'      => add_query_arg( 'mj', $row->gm_token, $page_url ),
+			] : null,
+		];
+	}
+
+	/**
+	 * Crée ($id null) ou met à jour un événement et ses espaces.
+	 *
+	 * @return array|WP_Error L'événement enregistré.
+	 */
+	public static function save( array $data, ?int $id = null ) {
+		global $wpdb;
+
+		if ( $id && ! self::exists( $id ) ) {
+			return new WP_Error( 'not_found', 'Événement introuvable.', [ 'status' => 404 ] );
+		}
+
+		$clean = self::sanitize( $data, $id );
+		if ( is_wp_error( $clean ) ) {
+			return $clean;
+		}
+		[ $event, $spaces ] = $clean;
+
+		if ( $id ) {
+			$check = Spaces::check_changes( $id, $spaces );
+			if ( is_wp_error( $check ) ) {
+				return $check;
+			}
+		} else {
+			// Un nouvel événement ne peut pas reprendre les espaces d'un autre.
+			$spaces = array_map( fn( $s ) => array_merge( $s, [ 'id' => 0 ] ), $spaces );
+		}
+
+		$now = current_time( 'mysql' );
+		$row = [
+			'name'            => $event['name'],
+			'slug'            => $event['slug'],
+			'location'        => $event['location'],
+			'days'            => wp_json_encode( $event['days'] ),
+			'color_primary'   => $event['color_primary'],
+			'color_secondary' => $event['color_secondary'],
+			'settings'        => wp_json_encode( $event['settings'] ),
+			'page_id'         => $event['page_id'],
+			'status'          => $event['status'],
+			'updated_at'      => $now,
+		];
+
+		if ( $id ) {
+			$ok = $wpdb->update( self::table( 'events' ), $row, [ 'id' => $id ] );
+		} else {
+			$row['gm_token']     = self::new_token();
+			$row['cap_released'] = 0;
+			$row['created_at']   = $now;
+			$ok                  = $wpdb->insert( self::table( 'events' ), $row );
+			$id                  = (int) $wpdb->insert_id;
+		}
+
+		if ( false === $ok || ! $id ) {
+			return new WP_Error( 'db_error', 'Impossible d’enregistrer l’événement.', [ 'status' => 500 ] );
+		}
+
+		Spaces::sync( $id, $spaces );
+		return self::get( $id );
+	}
+
+	/**
+	 * Supprime l'événement et tout ce qui en dépend (espaces, tables, inscriptions, favoris, participant·es).
+	 */
+	public static function delete( int $id ): bool {
+		global $wpdb;
+		if ( ! self::exists( $id ) ) {
+			return false;
+		}
+		$games = self::table( 'games' );
+		foreach ( [ 'bookings', 'favorites' ] as $t ) {
+			$wpdb->query(
+				$wpdb->prepare(
+					'DELETE x FROM ' . self::table( $t ) . " x INNER JOIN {$games} g ON g.id = x.game_id WHERE g.event_id = %d",
+					$id
+				)
+			);
+		}
+		foreach ( [ 'games', 'people', 'spaces', 'log' ] as $t ) {
+			$wpdb->delete( self::table( $t ), [ 'event_id' => $id ] );
+		}
+		return (bool) $wpdb->delete( self::table( 'events' ), [ 'id' => $id ] );
+	}
+
+	public static function regenerate_token( int $id ): ?array {
+		global $wpdb;
+		if ( ! self::exists( $id ) ) {
+			return null;
+		}
+		$wpdb->update( self::table( 'events' ), [ 'gm_token' => self::new_token() ], [ 'id' => $id ] );
+		return self::get( $id );
+	}
+
+	public static function set_cap_released( int $id, bool $released ): ?array {
+		global $wpdb;
+		if ( ! self::exists( $id ) ) {
+			return null;
+		}
+		$wpdb->update( self::table( 'events' ), [ 'cap_released' => $released ? 1 : 0 ], [ 'id' => $id ] );
+		return self::get( $id );
+	}
+
+	public static function exists( int $id ): bool {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table( 'events' ) . ' WHERE id = %d', $id ) );
+	}
+
+	public static function is_date( string $date ): bool {
+		if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m ) ) {
+			return false;
+		}
+		return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+	}
+
+	public static function is_time( string $time ): bool {
+		return (bool) preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $time );
+	}
+
+	private static function new_token(): string {
+		return wp_generate_password( 32, false );
+	}
+
+	/**
+	 * @return array{0: array, 1: array}|WP_Error [événement, espaces] nettoyés.
+	 */
+	private static function sanitize( array $data, ?int $id ) {
+		$errors = [];
+
+		$name = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
+		if ( '' === $name ) {
+			$errors[] = 'Le nom de l’événement est obligatoire.';
+		}
+
+		$days     = self::sanitize_days( $data['days'] ?? [], $errors );
+		$settings = self::sanitize_settings( (array) ( $data['settings'] ?? [] ), $errors );
+		$spaces   = Spaces::sanitize( (array) ( $data['spaces'] ?? [] ), $days, $errors );
+
+		$page_id = absint( $data['page_id'] ?? 0 );
+		if ( $page_id && 'page' !== get_post_type( $page_id ) ) {
+			$page_id = 0;
+		}
+
+		$status = (string) ( $data['status'] ?? 'draft' );
+
+		if ( $errors ) {
+			return new WP_Error(
+				'invalid_event',
+				implode( ' ', $errors ),
+				[
+					'status'   => 400,
+					'messages' => $errors,
+				]
+			);
+		}
+
+		$slug = sanitize_title( (string) ( $data['slug'] ?? '' ) );
+
+		$event = [
+			'name'            => mb_substr( $name, 0, 190 ),
+			'slug'            => self::unique_slug( $slug ? $slug : sanitize_title( $name ), $id ),
+			'location'        => mb_substr( sanitize_text_field( (string) ( $data['location'] ?? '' ) ), 0, 255 ),
+			'days'            => $days,
+			'color_primary'   => sanitize_hex_color( (string) ( $data['color_primary'] ?? '' ) ) ?: '#e94560',
+			'color_secondary' => sanitize_hex_color( (string) ( $data['color_secondary'] ?? '' ) ) ?: '#f5a623',
+			'settings'        => $settings,
+			'page_id'         => $page_id,
+			'status'          => in_array( $status, self::STATUSES, true ) ? $status : 'draft',
+		];
+
+		return [ $event, $spaces ];
+	}
+
+	private static function sanitize_days( $days, array &$errors ): array {
+		$out = [];
+		foreach ( (array) $days as $day ) {
+			$date  = (string) ( $day['date'] ?? '' );
+			$start = (string) ( $day['start'] ?? '' );
+			$end   = (string) ( $day['end'] ?? '' );
+
+			if ( ! self::is_date( $date ) ) {
+				$errors[] = 'Chaque jour doit avoir une date valide.';
+				continue;
+			}
+			if ( isset( $out[ $date ] ) ) {
+				$errors[] = sprintf( 'Le %s est présent deux fois.', $date );
+				continue;
+			}
+			if ( ! self::is_time( $start ) || ! self::is_time( $end ) || $start === $end ) {
+				$errors[] = sprintf( 'Horaires invalides pour le %s.', $date );
+				continue;
+			}
+			// Une fin plus tôt que le début signifie que la journée finit le lendemain (ex. 14:00 → 02:00).
+			$out[ $date ] = compact( 'date', 'start', 'end' );
+		}
+
+		if ( ! $out && ! $errors ) {
+			$errors[] = 'Ajoute au moins un jour à l’événement.';
+		}
+
+		ksort( $out );
+		return array_values( $out );
+	}
+
+	private static function sanitize_settings( array $s, array &$errors ): array {
+		$d = self::default_settings();
+
+		$players_min = max( 1, min( 50, (int) ( $s['players_min'] ?? $d['players_min'] ) ) );
+		$players_max = max( 1, min( 50, (int) ( $s['players_max'] ?? $d['players_max'] ) ) );
+		if ( $players_max < $players_min ) {
+			$errors[] = 'Le nombre maximum de joueureuses doit être supérieur ou égal au minimum.';
+		}
+
+		$gap     = (int) ( $s['gap_minutes'] ?? $d['gap_minutes'] );
+		$cap     = (int) ( $s['cap_percent'] ?? 0 );
+		$release = (string) ( $s['cap_release'] ?? $d['cap_release'] );
+		$pick    = fn( $v ) => array_values( array_intersect( self::REMINDERS, (array) $v ) );
+
+		return [
+			'max_duration'      => max( 30, min( 1440, (int) ( $s['max_duration'] ?? $d['max_duration'] ) ) ),
+			'players_min'       => $players_min,
+			'players_max'       => $players_max,
+			'spread_spaces'     => rest_sanitize_boolean( $s['spread_spaces'] ?? $d['spread_spaces'] ),
+			'gap_minutes'       => in_array( $gap, self::GAPS, true ) ? $gap : $d['gap_minutes'],
+			'reminders_gm'      => $pick( $s['reminders_gm'] ?? $d['reminders_gm'] ),
+			'reminders_players' => $pick( $s['reminders_players'] ?? $d['reminders_players'] ),
+			'cap_percent'       => in_array( $cap, self::CAPS, true ) ? $cap : 0,
+			'cap_release'       => in_array( $release, self::RELEASES, true ) ? $release : $d['cap_release'],
+		];
+	}
+
+	private static function unique_slug( string $slug, ?int $id ): string {
+		global $wpdb;
+		$base = $slug ? $slug : 'evenement';
+		$slug = $base;
+		$i    = 2;
+		while ( $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table( 'events' ) . ' WHERE slug = %s AND id <> %d', $slug, (int) $id ) ) ) {
+			$slug = $base . '-' . $i++;
+		}
+		return $slug;
+	}
+}

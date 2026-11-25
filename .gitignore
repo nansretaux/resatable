@@ -1,0 +1,7 @@
+node_modules/
+build/
+*.zip
+.wp-env.override.json
+# Copie locale du site réel (contient des données personnelles) : jamais dans Git.
+.local-site/
+drive-download-*.zip

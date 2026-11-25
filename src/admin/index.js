@@ -1,0 +1,47 @@
+import { createRoot, useState } from '@wordpress/element';
+import EventList from './EventList';
+import EventEditor from './EventEditor';
+import './admin.scss';
+
+// L'événement ouvert est gardé dans l'URL (&event=12 ou &event=new) pour survivre à un rechargement.
+function readUrl() {
+	const value = new URLSearchParams( window.location.search ).get( 'event' );
+	if ( value === 'new' ) {
+		return 'new';
+	}
+	return value && /^\d+$/.test( value ) ? Number( value ) : null;
+}
+
+function writeUrl( editing ) {
+	const url = new URL( window.location.href );
+	if ( editing === null ) {
+		url.searchParams.delete( 'event' );
+	} else {
+		url.searchParams.set( 'event', String( editing ) );
+	}
+	window.history.replaceState( null, '', url );
+}
+
+function App() {
+	const [ editing, setEditingState ] = useState( readUrl );
+	const setEditing = ( value ) => {
+		writeUrl( value );
+		setEditingState( value );
+	};
+
+	if ( editing === null ) {
+		return <EventList onEdit={ setEditing } />;
+	}
+	return (
+		<EventEditor
+			id={ editing === 'new' ? null : editing }
+			onBack={ () => setEditing( null ) }
+			onCreated={ ( id ) => setEditing( id ) }
+		/>
+	);
+}
+
+const root = document.getElementById( 'resatable-admin' );
+if ( root ) {
+	createRoot( root ).render( <App /> );
+}

@@ -1,0 +1,28 @@
+{
+	"phpVersion": "8.3",
+	"testsEnvironment": false,
+	"plugins": [ "." ],
+	"mappings": {
+		"wp-content/plugins/akismet": "./.local-site/wp-content/plugins/akismet",
+		"wp-content/plugins/disable-email-notification-for-auto-updates": "./.local-site/wp-content/plugins/disable-email-notification-for-auto-updates",
+		"wp-content/plugins/duplicate-page": "./.local-site/wp-content/plugins/duplicate-page",
+		"wp-content/plugins/enable-media-replace": "./.local-site/wp-content/plugins/enable-media-replace",
+		"wp-content/plugins/filebird": "./.local-site/wp-content/plugins/filebird",
+		"wp-content/plugins/imagify": "./.local-site/wp-content/plugins/imagify",
+		"wp-content/plugins/popup-maker": "./.local-site/wp-content/plugins/popup-maker",
+		"wp-content/plugins/really-simple-ssl": "./.local-site/wp-content/plugins/really-simple-ssl",
+		"wp-content/plugins/sureforms": "./.local-site/wp-content/plugins/sureforms",
+		"wp-content/plugins/ultimate-addons-for-gutenberg": "./.local-site/wp-content/plugins/ultimate-addons-for-gutenberg",
+		"wp-content/plugins/updraftplus": "./.local-site/wp-content/plugins/updraftplus",
+		"wp-content/themes/astra": "./.local-site/wp-content/themes/astra",
+		"wp-content/uploads": "./.local-site/wp-content/uploads",
+		"wp-content/languages": "./.local-site/wp-content/languages"
+	},
+	"config": {
+		"WP_DEBUG": true,
+		"WP_DEBUG_LOG": true,
+		"WP_DEBUG_DISPLAY": false,
+		"WP_ENVIRONMENT_TYPE": "local",
+		"DISABLE_WP_CRON": true
+	}
+}

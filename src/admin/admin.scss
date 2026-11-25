@@ -1,0 +1,168 @@
+.rt-admin {
+	max-width: 980px;
+	margin-top: 12px;
+
+	h1 {
+		margin: 4px 0 0;
+	}
+
+	h3 {
+		margin: 24px 0 8px;
+
+		&:first-child {
+			margin-top: 0;
+		}
+	}
+
+	.rt-header {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 16px;
+	}
+
+	.rt-card {
+		margin-bottom: 16px;
+
+		h2 {
+			margin: 0;
+			font-size: 15px;
+		}
+	}
+
+	.rt-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		gap: 16px;
+		align-items: start;
+		margin-bottom: 16px;
+	}
+
+	.rt-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 12px;
+		margin-bottom: 12px;
+
+		&--compact {
+			align-items: center;
+			margin: 8px 0 0 8px;
+		}
+
+		&__label {
+			min-width: 140px;
+		}
+	}
+
+	.rt-hint {
+		color: #757575;
+		font-size: 12px;
+	}
+
+	.rt-space {
+		border: 1px solid #e0e0e0;
+		border-radius: 4px;
+		padding: 12px 16px 16px;
+		margin-bottom: 12px;
+
+		&__head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			margin-bottom: 8px;
+		}
+	}
+
+	.rt-fieldset legend {
+		font-weight: 600;
+		margin-bottom: 8px;
+	}
+
+	.rt-colors {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 24px;
+		align-items: flex-start;
+	}
+
+	.rt-color {
+		display: block;
+		width: 72px;
+		height: 36px;
+		padding: 2px;
+		border: 1px solid #8c8f94;
+		border-radius: 2px;
+		cursor: pointer;
+	}
+
+	.rt-preview {
+		flex: 1;
+		min-width: 220px;
+		background: #121212;
+		color: #fff;
+		padding: 16px;
+		border-radius: 6px;
+		font-family: Roboto, system-ui, sans-serif;
+
+		&__h1 {
+			font-size: 20px;
+			font-weight: 700;
+		}
+
+		&__h2 {
+			font-size: 15px;
+			font-weight: 600;
+			margin: 8px 0 4px;
+		}
+
+		&__text {
+			font-size: 13px;
+		}
+	}
+
+	.rt-copy {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		margin-bottom: 16px;
+
+		.components-base-control {
+			flex: 1;
+		}
+
+		.components-button {
+			margin-top: 24px;
+		}
+	}
+
+	.rt-actions {
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.rt-savebar {
+		position: sticky;
+		bottom: 0;
+		z-index: 10;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 0;
+		background: #f0f0f1;
+		border-top: 1px solid #dcdcde;
+
+		.components-notice {
+			flex: 1;
+			margin: 0;
+		}
+
+		ul {
+			margin: 0;
+			padding-left: 16px;
+			list-style: disc;
+		}
+	}
+}
