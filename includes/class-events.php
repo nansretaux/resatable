@@ -17,7 +17,7 @@ class Events {
 	const GAPS      = [ 0, 15, 30 ];
 	const CAPS      = [ 0, 25, 33, 50, 66, 75 ];
 	const RELEASES  = [ 'manual', 'event_start', 'day_start' ];
-	const STATUSES  = [ 'draft', 'open', 'closed' ];
+	const STATUSES  = [ 'draft', 'gm_open', 'open', 'closed' ];
 
 	public static function table( string $name ): string {
 		global $wpdb;

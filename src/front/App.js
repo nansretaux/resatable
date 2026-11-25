@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { createApi, tokenStore } from './api';
-import { ThemeVars, Toast } from './ui';
+import { Confirm, ThemeVars, Toast } from './ui';
+import GameForm from './GameForm';
 import Identify from './Identify';
 import { GameCard, GameDetail, GameMini } from './Games';
 import { EMPTY_FILTERS, Filters, applyFilters } from './Filters';
@@ -15,14 +16,14 @@ function Section( { title, id, children } ) {
 	);
 }
 
-function MiniList( { games, days, onOpen, empty } ) {
+function MiniList( { games, days, onOpen, onEdit, onCancel, empty } ) {
 	if ( ! games.length ) {
 		return empty;
 	}
 	return (
 		<div className="rt-minis">
 			{ games.map( ( g ) => (
-				<GameMini key={ g.id } game={ g } days={ days } onOpen={ onOpen } />
+				<GameMini key={ g.id } game={ g } days={ days } onOpen={ onOpen } onEdit={ onEdit } onCancel={ onCancel } />
 			) ) }
 		</div>
 	);
@@ -45,6 +46,8 @@ export default function App( { slug, themeVars } ) {
 	const [ filters, setFilters ] = useState( EMPTY_FILTERS );
 	const [ busy, setBusy ] = useState( false );
 	const [ toast, setToast ] = useState( null );
+	const [ form, setForm ] = useState( null ); // { game } : null pour une création
+	const [ cancelTarget, setCancelTarget ] = useState( null );
 	const pending = useRef( null );
 	const toastTimer = useRef();
 
@@ -158,6 +161,27 @@ export default function App( { slug, themeVars } ) {
 		requireIdentity( () => run( () => api.book( game.id ), `Tu es inscrit·e à « ${ game.title } » !` ) );
 	const unbook = ( game ) => run( () => api.unbook( game.id ), 'Ton inscription est annulée.' );
 
+	const openCreate = () => {
+		if ( ! event.can_create ) {
+			notify( 'La création de tables est fermée pour cet événement.', 'error' );
+			return;
+		}
+		setForm( { game: null } );
+	};
+	const openEdit = ( game ) => {
+		openDetail( null );
+		setForm( { game } );
+	};
+	const askCancel = ( game ) => setCancelTarget( game );
+	const confirmCancel = async () => {
+		const game = cancelTarget;
+		await run( () => api.cancelGame( game.id ), `Ta table « ${ game.title } » est annulée.` );
+		setCancelTarget( null );
+		if ( detailId === game.id ) {
+			openDetail( null );
+		}
+	};
+
 	const onIdentified = ( data ) => {
 		tokenRef.current = data.token;
 		tokenStore.set( slug, data.token );
@@ -228,6 +252,12 @@ export default function App( { slug, themeVars } ) {
 					) }
 				</div>
 
+				{ event.status === 'gm_open' && (
+					<p className="rt-banner">
+						Les MJ préparent leurs tables : les inscriptions des joueureuses ouvriront bientôt.
+					</p>
+				) }
+
 				{ event.status === 'closed' && (
 					<p className="rt-banner rt-banner--warn">Les inscriptions sont fermées.</p>
 				) }
@@ -236,12 +266,15 @@ export default function App( { slug, themeVars } ) {
 					<Section title="Mes tables comme MJ">
 						{ me ? (
 							<>
-								<MiniList games={ myGmGames } days={ days } onOpen={ openDetail } empty={ null } />
-								<button
-									type="button"
-									className="rt-btn rt-btn--primary"
-									onClick={ () => notify( 'La création de table arrive très bientôt !' ) }
-								>
+								<MiniList
+									games={ myGmGames }
+									days={ days }
+									onOpen={ openDetail }
+									onEdit={ openEdit }
+									onCancel={ askCancel }
+									empty={ null }
+								/>
+								<button type="button" className="rt-btn rt-btn--primary" onClick={ openCreate }>
 									Créer ma table
 								</button>
 							</>
@@ -330,6 +363,36 @@ export default function App( { slug, themeVars } ) {
 						onFavorite={ toggleFavorite }
 						onBook={ book }
 						onUnbook={ unbook }
+						onEdit={ openEdit }
+						onCancel={ askCancel }
+					/>
+				) }
+
+				{ form && (
+					<GameForm
+						api={ api }
+						event={ event }
+						catalog={ catalog }
+						game={ form.game }
+						booked={ form.game?.booked || 0 }
+						onSaved={ apply }
+						onClose={ () => setForm( null ) }
+					/>
+				) }
+
+				{ cancelTarget && (
+					<Confirm
+						title="Annuler ta table ?"
+						message={
+							`Es-tu sûr·e de vouloir annuler ta table « ${ cancelTarget.title } » ?` +
+							( cancelTarget.booked
+								? ` Les ${ cancelTarget.booked } inscrit·e${ cancelTarget.booked > 1 ? 's' : '' } seront prévenu·es par mail.`
+								: '' )
+						}
+						confirmLabel="Oui, annuler ma table"
+						busy={ busy }
+						onCancel={ () => setCancelTarget( null ) }
+						onConfirm={ confirmCancel }
 					/>
 				) }
 

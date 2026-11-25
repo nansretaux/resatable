@@ -71,6 +71,32 @@ class Catalog {
 	}
 
 	/**
+	 * Univers proposés pendant la saisie : une liste de jeux connus + ceux déjà saisis sur l'événement.
+	 * Le ou la MJ peut toujours écrire le sien.
+	 */
+	public static function universes( int $event_id ): array {
+		global $wpdb;
+		$known = [
+			'Alien RPG', 'Apocalypse World', 'Blades in the Dark', 'Brigandyne', 'Cairn', 'Capharnaüm',
+			'Chroniques Oubliées Contemporain', 'Chroniques Oubliées Fantasy', 'Coriolis', 'Cthulhu Dark',
+			'Cyberpunk RED', 'Delta Green', 'Donjons & Dragons 5e', 'Dragonbane', 'Dune : Aventures dans l’Imperium',
+			'Dungeon World', 'Fate', 'Fiasco', 'Forbidden Lands', 'Kids on Bikes', 'Kult', 'L’Anneau Unique',
+			'L’Appel de Cthulhu', 'La Légende des Cinq Anneaux', 'Lancer', 'Les Lames du Cardinal', 'Masks',
+			'Monster of the Week', 'Mörk Borg', 'Mothership', 'Mutant Year Zero', 'Nightprowl', 'Old School Essentials',
+			'Paranoïa', 'Pathfinder 2', 'Pirate Borg', 'Rêve de Dragon', 'Root', 'Ryuutama', 'Savage Worlds',
+			'Shadowrun', 'Star Trek Adventures', 'Star Wars', 'Starfinder', 'Symbaroum', 'Tales from the Loop',
+			'Things from the Flood', 'Thirsty Sword Lesbians', 'Vaesen', 'Vampire : la Mascarade', 'Wanderhome',
+			'Warhammer 40 000 : Wrath & Glory', 'Warhammer Fantasy', 'Würm', 'Création personnelle',
+		];
+		$used = $wpdb->get_col(
+			$wpdb->prepare( 'SELECT DISTINCT universe FROM ' . Events::table( 'games' ) . " WHERE event_id = %d AND universe <> ''", $event_id )
+		);
+		$all = array_values( array_unique( array_merge( apply_filters( 'resatable_universes', $known ), $used ? $used : [] ) ) );
+		sort( $all, SORT_NATURAL | SORT_FLAG_CASE );
+		return $all;
+	}
+
+	/**
 	 * Format envoyé au navigateur : listes de { id, label, description? }.
 	 */
 	public static function public(): array {

@@ -1,7 +1,8 @@
 export const STATUS_LABELS = {
-	draft: 'Brouillon (non visible)',
-	open: 'Ouvert aux réservations',
-	closed: 'Fermé',
+	draft: 'Brouillon (visible des orgas uniquement)',
+	gm_open: 'Ouvert aux MJ (création de tables)',
+	open: 'Ouvert aux MJ et aux joueureuses',
+	closed: 'Fermé (consultation seulement)',
 };
 
 export const REMINDER_LABELS = {

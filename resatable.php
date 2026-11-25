@@ -28,6 +28,7 @@ require_once RESATABLE_DIR . 'includes/class-spaces.php';
 require_once RESATABLE_DIR . 'includes/class-schedule.php';
 require_once RESATABLE_DIR . 'includes/class-catalog.php';
 require_once RESATABLE_DIR . 'includes/class-people.php';
+require_once RESATABLE_DIR . 'includes/class-placement.php';
 require_once RESATABLE_DIR . 'includes/class-games.php';
 require_once RESATABLE_DIR . 'includes/class-rest-admin.php';
 require_once RESATABLE_DIR . 'includes/class-rest-public.php';

@@ -56,6 +56,24 @@ class Rest_Public {
 		);
 		register_rest_route(
 			self::NS,
+			$base . '/games',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ self::class, 'create_game' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
+			$game,
+			[
+				'methods'             => 'PUT, DELETE',
+				'callback'            => [ self::class, 'edit_game' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
 			$game . '/booking',
 			[
 				'methods'             => 'POST, DELETE',
@@ -112,16 +130,18 @@ class Rest_Public {
 				'players_min'     => $event['settings']['players_min'],
 				'players_max'     => $event['settings']['players_max'],
 				'max_duration'    => $event['settings']['max_duration'],
+				'can_create'      => Games::can_create( $event ),
 			],
-			'catalog' => Catalog::public(),
+			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
 			'games'   => Games::public_list( $event ),
 			'me'      => $person ? [
-				'id'        => (int) $person->id,
-				'pseudo'    => $person->pseudo,
-				'email'     => $person->email,
-				'is_gm'     => (bool) $person->is_gm,
-				'bookings'  => Games::person_bookings( (int) $person->id ),
-				'favorites' => Games::person_favorites( (int) $person->id ),
+				'id'         => (int) $person->id,
+				'pseudo'     => $person->pseudo,
+				'email'      => $person->email,
+				'is_gm'      => (bool) $person->is_gm,
+				'bookings'   => Games::person_bookings( (int) $person->id ),
+				'favorites'  => Games::person_favorites( (int) $person->id ),
+				'gm_players' => (object) Games::players_of_gm( (int) $person->id ),
 			] : null,
 			'gm_link' => '' === $mj ? null : ( Events::check_gm_token( (int) $event['id'], $mj ) ? 'valid' : 'invalid' ),
 			'preview' => 'draft' === $event['status'],
@@ -206,7 +226,40 @@ class Rest_Public {
 		);
 	}
 
-	private static function mutate( WP_REST_Request $r, callable $action ) {
+	public static function create_game( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		$person = self::person( $event, $r );
+		if ( ! $person ) {
+			return self::not_identified();
+		}
+		if ( ! self::rate_limit( 'create', 30 ) ) {
+			return new WP_Error( 'too_many', 'Trop de tables créées d’un coup, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+		}
+		$id = Games::create( $event, $person, (array) $r->get_json_params() );
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		$response      = self::state( $event, $person );
+		$data          = $response->get_data();
+		$data['saved'] = $id;
+		$response->set_data( $data );
+		return $response;
+	}
+
+	public static function edit_game( WP_REST_Request $r ) {
+		return self::mutate(
+			$r,
+			fn( $event, $person, $id ) => 'DELETE' === $r->get_method()
+				? Games::cancel( $event, $person, $id )
+				: Games::update( $event, $person, $id, (array) $r->get_json_params() ),
+			true
+		);
+	}
+
+	private static function mutate( WP_REST_Request $r, callable $action, bool $return_id = false ) {
 		$event = self::event( $r );
 		if ( is_wp_error( $event ) ) {
 			return $event;
@@ -222,7 +275,13 @@ class Rest_Public {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return self::state( $event, $person );
+		$response = self::state( $event, $person );
+		if ( $return_id ) {
+			$data          = $response->get_data();
+			$data['saved'] = (int) $r['id'];
+			$response->set_data( $data );
+		}
+		return $response;
 	}
 
 	private static function not_identified(): WP_Error {

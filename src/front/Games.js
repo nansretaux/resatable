@@ -19,16 +19,31 @@ function when( game, days ) {
 	return `${ dayShort( eventDayOf( game.starts_at, days ) ) } · ${ hour( game.starts_at ) }–${ hour( game.ends_at ) }`;
 }
 
-/** Version courte des sections « Mes tables » : titre, univers, date, horaire, durée. */
-export function GameMini( { game, days, onOpen } ) {
+/**
+ * Version courte des sections « Mes tables » : titre, univers, date, horaire, durée.
+ * Pour ses propres tables, le ou la MJ a deux icônes : modifier et annuler.
+ */
+export function GameMini( { game, days, onOpen, onEdit, onCancel } ) {
 	return (
-		<button type="button" className="rt-mini" onClick={ () => onOpen( game.id ) }>
-			<span className="rt-mini__title">{ game.title }</span>
-			{ game.universe && <span className="rt-mini__universe">{ game.universe }</span> }
-			<span className="rt-mini__when">
-				{ when( game, days ) } ({ duration( game.duration ) })
-			</span>
-		</button>
+		<div className="rt-mini">
+			<button type="button" className="rt-mini__main" onClick={ () => onOpen( game.id ) }>
+				<span className="rt-mini__title">{ game.title }</span>
+				{ game.universe && <span className="rt-mini__universe">{ game.universe }</span> }
+				<span className="rt-mini__when">
+					{ when( game, days ) } ({ duration( game.duration ) })
+				</span>
+			</button>
+			{ onEdit && (
+				<div className="rt-mini__actions">
+					<button type="button" className="rt-icon-btn" aria-label={ `Modifier « ${ game.title } »` } title="Modifier" onClick={ () => onEdit( game ) }>
+						✎
+					</button>
+					<button type="button" className="rt-icon-btn rt-icon-btn--danger" aria-label={ `Annuler « ${ game.title } »` } title="Annuler la table" onClick={ () => onCancel( game ) }>
+						🗑
+					</button>
+				</div>
+			) }
+		</div>
 	);
 }
 
@@ -103,15 +118,24 @@ function InfoTags( { ids, items } ) {
 	);
 }
 
-function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook } ) {
+function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onEdit, onCancel } ) {
 	const [ menu, setMenu ] = useState( false );
 	const [ confirm, setConfirm ] = useState( false );
 
+	if ( me && game.gm.id === me.id ) {
+		return (
+			<div className="rt-owner">
+				<button type="button" className="rt-btn rt-btn--ghost" onClick={ () => onCancel( game ) }>
+					Annuler ma table
+				</button>
+				<button type="button" className="rt-btn rt-btn--primary" onClick={ () => onEdit( game ) }>
+					Modifier
+				</button>
+			</div>
+		);
+	}
 	if ( game.ended ) {
 		return <p className="rt-muted">Cette partie est terminée.</p>;
-	}
-	if ( me && game.gm.id === me.id ) {
-		return <p className="rt-muted">Tu es MJ de cette table.</p>;
 	}
 	if ( booked ) {
 		return (
@@ -171,9 +195,11 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook } ) 
 	);
 }
 
-export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook } ) {
+export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel } ) {
 	const day = eventDayOf( game.starts_at, days );
 	const themes = game.themes.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id );
+	const isOwner = me && game.gm.id === me.id;
+	const players = isOwner ? me.gm_players?.[ game.id ] || [] : [];
 
 	return (
 		<Modal
@@ -188,6 +214,8 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 					busy={ busy }
 					onBook={ onBook }
 					onUnbook={ onUnbook }
+					onEdit={ onEdit }
+					onCancel={ onCancel }
 				/>
 			}
 		>
@@ -221,6 +249,13 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 						</dd>
 					</div>
 				</dl>
+
+				{ isOwner && (
+					<>
+						<h3>Inscrit·es</h3>
+						<p>{ players.length ? players.join( ', ' ) : 'Personne pour l’instant.' }</p>
+					</>
+				) }
 
 				{ game.description && <p className="rt-detail__desc">{ game.description }</p> }
 
