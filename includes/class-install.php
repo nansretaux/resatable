@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Install {
 
-	const DB_VERSION = '2';
+	const DB_VERSION = '3';
 
 	public static function activate(): void {
 		self::create_tables();
@@ -58,6 +58,7 @@ class Install {
 				gm_token varchar(64) NOT NULL,
 				status varchar(20) NOT NULL DEFAULT 'draft',
 				cap_released tinyint(1) NOT NULL DEFAULT 0,
+				purged_at datetime NULL,
 				created_at datetime NOT NULL,
 				updated_at datetime NOT NULL,
 				PRIMARY KEY  (id),
@@ -123,6 +124,13 @@ class Install {
 				person_id bigint(20) unsigned NOT NULL,
 				game_id bigint(20) unsigned NOT NULL,
 				PRIMARY KEY  (person_id,game_id)
+			) $c;",
+			"CREATE TABLE {$p}sent (
+				game_id bigint(20) unsigned NOT NULL,
+				person_id bigint(20) unsigned NOT NULL,
+				kind varchar(20) NOT NULL,
+				sent_at datetime NOT NULL,
+				PRIMARY KEY  (game_id,person_id,kind)
 			) $c;",
 			"CREATE TABLE {$p}log (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

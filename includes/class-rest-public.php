@@ -131,6 +131,7 @@ class Rest_Public {
 				'players_max'     => $event['settings']['players_max'],
 				'max_duration'    => $event['settings']['max_duration'],
 				'can_create'      => Games::can_create( $event ),
+				'retention_days'  => $event['settings']['retention_days'],
 			],
 			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
 			'games'   => Games::public_list( $event ),

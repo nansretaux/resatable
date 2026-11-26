@@ -123,6 +123,31 @@ class Rest_Admin {
 
 		$add( '/board', 'GET', fn( WP_REST_Request $r ) => self::with_event( $r, fn( $e ) => true ) );
 
+		// Mail de test envoyé à l'orga connecté·e, pour vérifier que les mails partent bien.
+		$add(
+			'/test-mail',
+			'POST',
+			function ( WP_REST_Request $r ) {
+				$event = Events::get( self::url_id( $r, 'id' ) );
+				if ( ! $event ) {
+					return new WP_Error( 'not_found', 'Événement introuvable.', [ 'status' => 404 ] );
+				}
+				$to = wp_get_current_user()->user_email;
+				$ok = Mailer::send(
+					$event,
+					$to,
+					'Mail de test RésaTable',
+					'Les mails fonctionnent !',
+					'<p>Si tu lis ce message, les mails de RésaTable partent bien. Pense à vérifier qu’il n’est pas arrivé dans les indésirables.</p>',
+					$event['links']['players'] ?? home_url( '/' ),
+					'Voir la page de réservation'
+				);
+				return $ok
+					? new WP_REST_Response( [ 'sent' => $to ] )
+					: new WP_Error( 'mail_failed', 'Le mail n’a pas pu partir. Vérifie la configuration des mails du site (un plugin SMTP est souvent nécessaire).', [ 'status' => 500 ] );
+			}
+		);
+
 		$add(
 			'/games',
 			'POST',

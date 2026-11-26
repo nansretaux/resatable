@@ -2,7 +2,7 @@ import { useState } from '@wordpress/element';
 import { Modal } from './ui';
 import { emailSuggestion } from './format';
 
-export default function Identify( { api, mj, gmContext, onDone, onClose } ) {
+export default function Identify( { api, mj, gmContext, retentionDays, onDone, onClose } ) {
 	const [ pseudo, setPseudo ] = useState( '' );
 	const [ email, setEmail ] = useState( '' );
 	const [ error, setError ] = useState( null );
@@ -96,7 +96,8 @@ export default function Identify( { api, mj, gmContext, onDone, onClose } ) {
 					<strong>Retiens bien ton pseudo et ton mail</strong> : ils te serviront
 					d’identifiants pour retrouver tes tables plus tard. Ton mail sert aussi à
 					t’envoyer le récapitulatif de tes tables et des rappels. Il n’est jamais
-					affiché publiquement et ne sert qu’à l’organisation de cet événement.
+					affiché publiquement, ne sert qu’à l’organisation de cet événement et
+					sera effacé { retentionDays } jours après sa fin.
 				</div>
 
 				{ error && <p className="rt-error">{ error }</p> }

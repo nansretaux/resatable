@@ -19,6 +19,7 @@ import {
 	listPages,
 	regenerateToken,
 	saveEvent,
+	sendTestMail,
 	setCapReleased,
 } from './api';
 import DaysEditor from './DaysEditor';
@@ -351,6 +352,38 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						onChange={ ( reminders_players ) => setSettings( { reminders_players } ) }
 					/>
 				</div>
+
+				<div className="rt-grid">
+					<TextControl
+						label="Mail de contact des orgas"
+						type="email"
+						help="Les réponses aux mails de RésaTable arrivent ici. Laisse vide pour ne pas permettre de répondre."
+						value={ s.contact_email }
+						onChange={ ( contact_email ) => setSettings( { contact_email } ) } // eslint-disable-line camelcase
+						__nextHasNoMarginBottom
+					/>
+					<TextControl
+						label="Suppression des mails après l’événement (jours)"
+						type="number"
+						min={ 1 }
+						max={ 365 }
+						help="Les mails des participant·es sont effacés automatiquement après ce délai (RGPD)."
+						value={ String( s.retention_days ) }
+						onChange={ ( v ) => setSettings( { retention_days: Number( v ) } ) }
+						__nextHasNoMarginBottom
+					/>
+				</div>
+				{ event.id && (
+					<div className="rt-row">
+						<Button
+							variant="secondary"
+							onClick={ () => runAction( () => sendTestMail( event.id ).then( ( r ) => ( { ...event, sentTo: r.sent } ) ), 'Mail de test envoyé à ton adresse WordPress.' ) }
+						>
+							Envoyer un mail de test
+						</Button>
+						<span className="rt-hint">Pour vérifier que les mails du site partent bien (et n’arrivent pas dans les indésirables).</span>
+					</div>
+				) }
 
 				<h3>Places gardées pour le jour J</h3>
 				<SelectControl

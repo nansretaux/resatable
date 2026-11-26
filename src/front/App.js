@@ -401,6 +401,7 @@ export default function App( { slug, themeVars } ) {
 						api={ api }
 						mj={ gmLinkValid ? mj : '' }
 						gmContext={ gmContext }
+						retentionDays={ event.retention_days }
 						onDone={ onIdentified }
 						onClose={ () => {
 							pending.current = null;

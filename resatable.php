@@ -31,12 +31,16 @@ require_once RESATABLE_DIR . 'includes/class-catalog.php';
 require_once RESATABLE_DIR . 'includes/class-people.php';
 require_once RESATABLE_DIR . 'includes/class-placement.php';
 require_once RESATABLE_DIR . 'includes/class-games.php';
+require_once RESATABLE_DIR . 'includes/class-mailer.php';
+require_once RESATABLE_DIR . 'includes/class-cron.php';
+require_once RESATABLE_DIR . 'includes/class-dev-mail.php';
 require_once RESATABLE_DIR . 'includes/class-rest-admin.php';
 require_once RESATABLE_DIR . 'includes/class-rest-public.php';
 require_once RESATABLE_DIR . 'includes/class-admin.php';
 require_once RESATABLE_DIR . 'includes/class-shortcode.php';
 
 register_activation_hook( __FILE__, [ Install::class, 'activate' ] );
+register_deactivation_hook( __FILE__, [ Cron::class, 'deactivate' ] );
 
 add_action(
 	'plugins_loaded',
@@ -44,6 +48,9 @@ add_action(
 		Install::maybe_upgrade();
 		Rest_Admin::init();
 		Rest_Public::init();
+		Mailer::init();
+		Cron::init();
+		Dev_Mail::init();
 		Admin::init();
 		Shortcode::init();
 	}

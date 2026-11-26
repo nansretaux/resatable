@@ -328,7 +328,7 @@ class Games {
 		}
 		Log::add( (int) $event['id'], $orga ? Log::orga() : $gm->pseudo, 'game_created', $id, [ 'title' => $data['title'] ] );
 		/** Pour le mail récapitulatif au ou à la MJ (étape 5). */
-		do_action( 'resatable_game_created', $id, $event );
+		do_action( 'resatable_game_created', $id, $event, $orga );
 		return $id;
 	}
 
@@ -427,9 +427,9 @@ class Games {
 		);
 		if ( $relocated && $booked ) {
 			/** Pour prévenir les inscrit·es par mail (étape 5). */
-			do_action( 'resatable_game_moved', $game, $game_id, $event );
+			do_action( 'resatable_game_moved', $game, $game_id, $event, $orga );
 		}
-		do_action( 'resatable_game_updated', $game_id, $event );
+		do_action( 'resatable_game_updated', $game_id, $event, $orga );
 		return true;
 	}
 
@@ -454,7 +454,7 @@ class Games {
 			[ 'id' => $game_id ]
 		);
 		/** Pour prévenir les inscrit·es par mail (étape 5). Les inscriptions sont gardées pour ça. */
-		do_action( 'resatable_game_cancelled', $game, $event );
+		do_action( 'resatable_game_cancelled', $game, $event, $orga );
 		return true;
 	}
 
@@ -568,7 +568,7 @@ class Games {
 		Log::add( (int) $event['id'], $orga ? Log::orga() : $person->pseudo, 'booking_created', $game_id, [ 'person' => $person->pseudo ] );
 
 		/** Pour les mails (étape 5). */
-		do_action( 'resatable_booking_created', $game, $person, $event );
+		do_action( 'resatable_booking_created', $game, $person, $event, $orga );
 		return true;
 	}
 
@@ -591,7 +591,7 @@ class Games {
 		if ( $deleted ) {
 			Log::add( (int) $event['id'], ! empty( $opts['orga'] ) ? Log::orga() : $person->pseudo, 'booking_cancelled', $game_id, [ 'person' => $person->pseudo ] );
 			/** Pour prévenir le ou la MJ par mail (étape 5). */
-			do_action( 'resatable_booking_cancelled', $game, $person, $event );
+			do_action( 'resatable_booking_cancelled', $game, $person, $event, ! empty( $opts['orga'] ) );
 		}
 		return true;
 	}

@@ -51,6 +51,9 @@ export const addPerson = ( eventId, data ) =>
 export const updatePerson = ( eventId, personId, data ) =>
 	apiFetch( { path: `${ base }/${ eventId }/people/${ personId }`, method: 'PUT', data } );
 
+export const sendTestMail = ( eventId ) =>
+	apiFetch( { path: `${ base }/${ eventId }/test-mail`, method: 'POST' } );
+
 export const listPages = () =>
 	apiFetch( {
 		path: '/wp/v2/pages?per_page=100&status=publish,private,draft&_fields=id,title,status&orderby=title&order=asc',

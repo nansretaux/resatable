@@ -35,6 +35,8 @@ class Events {
 			'reminders_players' => [ '24h' ],
 			'cap_percent'       => 0,
 			'cap_release'       => 'event_start',
+			'contact_email'     => '',
+			'retention_days'    => 30,
 		];
 	}
 
@@ -122,6 +124,7 @@ class Events {
 			'page_has_shortcode' => $page ? has_shortcode( $page->post_content, 'resatable' ) : false,
 			'status'             => $row->status,
 			'cap_released'       => (bool) $row->cap_released,
+			'purged_at'          => $row->purged_at ?? null,
 			'shortcode'          => '[resatable event="' . $row->slug . '"]',
 			'links'              => $page_url ? [
 				'players' => $page_url,
@@ -199,7 +202,7 @@ class Events {
 			return false;
 		}
 		$games = self::table( 'games' );
-		foreach ( [ 'bookings', 'favorites' ] as $t ) {
+		foreach ( [ 'bookings', 'favorites', 'sent' ] as $t ) {
 			$wpdb->query(
 				$wpdb->prepare(
 					'DELETE x FROM ' . self::table( $t ) . " x INNER JOIN {$games} g ON g.id = x.game_id WHERE g.event_id = %d",
@@ -365,6 +368,8 @@ class Events {
 			'reminders_players' => $pick( $s['reminders_players'] ?? $d['reminders_players'] ),
 			'cap_percent'       => in_array( $cap, self::CAPS, true ) ? $cap : 0,
 			'cap_release'       => in_array( $release, self::RELEASES, true ) ? $release : $d['cap_release'],
+			'contact_email'     => is_email( (string) ( $s['contact_email'] ?? '' ) ) ? sanitize_email( $s['contact_email'] ) : '',
+			'retention_days'    => max( 1, min( 365, (int) ( $s['retention_days'] ?? $d['retention_days'] ) ) ),
 		];
 	}
 
