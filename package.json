@@ -7,7 +7,7 @@
 	"scripts": {
 		"build": "wp-scripts build admin=./src/admin/index.js front=./src/front/index.js",
 		"start": "wp-scripts start admin=./src/admin/index.js front=./src/front/index.js",
-		"seed": "wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/seed.php",
+		"seed": "wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/seed.php",
 		"env:start": "wp-env start",
 		"env:stop": "wp-env stop",
 		"zip": "npm run build && wp-scripts plugin-zip"
@@ -16,7 +16,7 @@
 		"resatable.php",
 		"includes",
 		"build",
-		"readme.txt"
+		"licenses"
 	],
 	"devDependencies": {
 		"@wordpress/env": "^12.2.0",

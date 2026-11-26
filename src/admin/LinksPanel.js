@@ -1,7 +1,22 @@
 import { useState } from '@wordpress/element';
-import { Button, Notice, TextControl } from '@wordpress/components';
+import { Button, Notice, TextControl, TextareaControl } from '@wordpress/components';
 
-function CopyField( { label, value, help } ) {
+/**
+ * Texte prêt à coller dans le message de confirmation de la billetterie (HelloAsso ou autre).
+ */
+export function ticketingText( event ) {
+	return [
+		'Merci pour ta commande !',
+		'',
+		`Pour t’inscrire aux tables de jeu de rôle de ${ event.name }, rends-toi sur : ${ event.links.players }`,
+		'',
+		'Choisis un pseudo : il te servira à retrouver tes inscriptions, depuis n’importe quel appareil.',
+		'Tu as pris des billets pour d’autres personnes ? Transmets-leur ce lien : chacun·e s’inscrit avec son propre pseudo.',
+		'Ton billet sera contrôlé à l’entrée.',
+	].join( '\n' );
+}
+
+function CopyField( { label, value, help, multiline = false } ) {
 	const [ copied, setCopied ] = useState( false );
 
 	const copy = async () => {
@@ -14,13 +29,16 @@ function CopyField( { label, value, help } ) {
 		}
 	};
 
+	const Field = multiline ? TextareaControl : TextControl;
+
 	return (
-		<div className="rt-copy">
-			<TextControl
+		<div className={ multiline ? 'rt-copy rt-copy--multiline' : 'rt-copy' }>
+			<Field
 				label={ label }
 				help={ help }
 				value={ value }
 				readOnly
+				rows={ multiline ? 8 : undefined }
 				onFocus={ ( e ) => e.target.select() }
 				onChange={ () => {} }
 				__nextHasNoMarginBottom
@@ -73,7 +91,13 @@ export default function LinksPanel( { event, onRegenerate } ) {
 					<CopyField
 						label="Lien joueureuses"
 						value={ event.links.players }
-						help="Pour un événement payant : colle ce lien dans le message de confirmation de ton formulaire HelloAsso."
+						help="À partager sur vos réseaux, votre site, votre newsletter…"
+					/>
+					<CopyField
+						label="Texte pour la billetterie (HelloAsso)"
+						value={ ticketingText( event ) }
+						help="À coller dans le message envoyé après la commande : chaque acheteur·se reçoit ainsi le lien d’inscription. Il n’y a pas de vérification de billet en ligne, le contrôle se fait à l’entrée."
+						multiline
 					/>
 					<CopyField
 						label="Lien MJ (à ne donner qu’aux MJ)"

@@ -1,7 +1,7 @@
 <?php
 /**
  * Test des actions des orgas (après seed.php).
- * Usage : npx wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/test-admin-board.php
+ * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-admin-board.php
  */
 
 use Resatable\Events;

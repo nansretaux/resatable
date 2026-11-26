@@ -1,7 +1,7 @@
 <?php
 /**
  * Test des mails (après seed.php). En local, les mails sont capturés dans uploads/resatable-mails/.
- * Usage : npx wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/test-mails.php
+ * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-mails.php
  */
 
 use Resatable\Cron;

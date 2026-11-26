@@ -1,0 +1,200 @@
+# RésaTable
+
+Plugin WordPress de réservation de tables de jeu de rôle pour les festivals et conventions. Il a été créé pour le [Mimic Fest](https://mimicfest.com) et il est libre : toute association peut l'utiliser et l'adapter.
+
+- **Les orgas** créent un événement, ses espaces de jeu et ses tables, puis suivent l'occupation en direct.
+- **Les MJ** proposent leurs tables. Le placement est automatique.
+- **Les joueureuses** filtrent les tables, les mettent en favori et s'y inscrivent, avant l'événement comme sur place.
+
+Le plugin est en français, en écriture inclusive, avec un thème sombre. Toute la partie publique tient sur une seule page.
+
+## Fonctionnalités
+
+**Pour les orgas (administration WordPress, menu « RésaTable »)**
+
+- Événement sur un ou plusieurs jours, avec ses horaires. Un jour peut finir après minuit.
+- Espaces de jeu avec leur nombre de tables. Chaque espace peut avoir ses propres horaires.
+- Préréglages des tables : durée maximale, nombre de joueureuses minimum et maximum.
+- Options :
+  - placement automatique, réparti ou non entre les espaces ;
+  - délai entre deux tables ;
+  - rappels par mail ;
+  - plafond de remplissage en ligne (25 à 75 % des places), pour garder des places pour le jour J. Ce plafond se lève à la main, à l'ouverture de l'événement ou au début de chaque journée.
+- Tableau de bord :
+  - grille d'occupation ;
+  - liste des tables, des MJ et des joueureuses ;
+  - création et modification de tables pour n'importe qui ;
+  - inscription et désinscription de joueureuses ;
+  - journal des actions.
+- Page « Aide / FAQ » modifiable : explications des triggers warnings (TW) et des outils de sécurité émotionnelle, questions fréquentes, formulaire de contact. Les listes de TW, d'outils de sécurité et de thèmes y sont aussi modifiables.
+
+**Pour les MJ (lien MJ secret)**
+
+- Créer une table : titre, univers, description, thèmes, TW, outils de sécurité, horaire, durée, nombre de places. La table est placée automatiquement.
+- Si le créneau est plein, RésaTable propose des solutions de rechange : d'autres horaires, ou une durée plus courte, réduite de 20 % au maximum.
+- Modifier ou annuler sa table, et voir la liste de ses inscrit·es.
+
+**Pour les joueureuses (lien public)**
+
+- Rechercher et filtrer les tables : jour, moment de la journée, durée, nombre de joueureuses, thèmes, univers, places restantes.
+- Mettre des tables en favori, s'inscrire, se désinscrire. « Mes tables » et « Mes tables favorites » s'affichent en haut de la page.
+- On ne peut pas s'inscrire à deux tables qui se chevauchent, et un·e MJ ne peut pas s'inscrire pendant sa propre table.
+- Un bandeau prévient quand une table où l'on était inscrit·e a été annulée.
+
+## Prérequis
+
+- WordPress 6.4 ou plus récent
+- PHP 8.1 ou plus récent
+- Le plugin fonctionne avec n'importe quel thème : il s'affiche dans le contenu de la page.
+
+## Installation
+
+1. Récupérer le fichier `resatable.zip` dans les [versions publiées](../../releases), ou le fabriquer soi-même (voir [Développement](#développement)).
+2. Dans l'administration WordPress : **Extensions → Ajouter → Téléverser une extension**, choisir le zip, puis **Activer**.
+
+**Mise à jour** : téléverser le nouveau zip de la même façon. WordPress propose alors « Remplacer la version actuelle par la version téléversée ». Les données sont conservées.
+
+**Désinstallation** : supprimer le plugin n'efface pas les données, qui restent dans les tables `wp_rt_*` de la base. C'est voulu : on ne perd pas les inscriptions en réinstallant le plugin par erreur.
+
+## Mise en route
+
+1. **RésaTable → Événements → Nouvel événement**. Renseigner :
+   - le nom, les jours et les horaires ;
+   - les espaces de jeu ;
+   - les préréglages des tables ;
+   - les options, dont le **mail de contact des orgas**, qui reçoit les messages du formulaire d'aide.
+2. **Créer une page WordPress** (par exemple « Réservation ») et y coller le shortcode affiché dans « Shortcode et liens », par exemple `[resatable event="mimic-fest-2027"]`.
+3. Revenir dans l'événement, choisir cette page dans « Général », puis enregistrer. Les liens apparaissent dans « Shortcode et liens » :
+   - **Lien MJ** : à ne donner qu'aux MJ. On peut en générer un nouveau à tout moment, l'ancien cesse alors de fonctionner.
+   - **Lien joueureuses** : c'est simplement l'adresse de la page.
+   - **Texte pour la billetterie** : prêt à coller dans HelloAsso (voir plus bas).
+4. Faire avancer le **statut** de l'événement :
+
+   | Statut | Qui voit quoi |
+   |---|---|
+   | Brouillon | Seul·es les orgas connecté·es voient les tables. Les autres voient « Les inscriptions ne sont pas encore ouvertes ». |
+   | Ouvert aux MJ | Les MJ créent leurs tables. Les joueureuses voient les tables mais ne peuvent pas encore s'inscrire. |
+   | Ouvert | Tout le monde s'inscrit. |
+   | Fermé | Consultation seulement. |
+
+5. Personnaliser l'aide dans **RésaTable → Aide / FAQ** si besoin.
+
+### Identification
+
+Il n'y a ni compte ni mot de passe. Chaque personne choisit un **pseudo**, qui lui sert d'identifiant : retaper le même pseudo, sur n'importe quel appareil, retrouve ses tables. Le navigateur le retient ensuite. Le lien MJ donne en plus le droit de créer des tables.
+
+C'est simple, mais ce n'est pas sécurisé : quelqu'un qui connaît un pseudo peut agir à la place de cette personne. Ce compromis convient à un événement entre passionné·es où les billets sont contrôlés à l'entrée. Ce n'est pas adapté si les places en ligne sont très disputées.
+
+## Billetterie (HelloAsso ou autre)
+
+RésaTable ne se connecte pas à la billetterie et ne compte pas les billets. Le principe :
+
+1. Copier le **texte pour la billetterie** proposé dans « Shortcode et liens ». Il contient le lien joueureuses.
+2. Le coller dans le message que reçoivent les acheteur·ses après leur commande. Selon les options de votre formulaire HelloAsso, ce peut être le message de confirmation ou un champ d'informations complémentaires.
+3. Les acheteur·ses transmettent le lien aux personnes pour qui ils ou elles ont pris des billets. Chaque personne s'inscrit avec son propre pseudo.
+4. Les billets sont contrôlés à l'entrée, le jour J.
+
+## Mails et rappels
+
+### Qui reçoit des mails
+
+L'identification ne demande pas de mail. Les mails partent donc seulement :
+
+- aux personnes dont les orgas ont saisi le mail dans le tableau de bord : confirmations, changements d'horaire, annulations, rappels ;
+- aux orgas : messages du formulaire de contact, et mail de test (bouton dans « Options »).
+
+Les rappels se règlent dans « Options » : 1 semaine, 24 h et/ou 2 h avant, séparément pour les MJ et pour les joueureuses.
+
+### Faire partir les mails correctement (SMTP)
+
+Par défaut, WordPress envoie les mails avec la fonction `mail()` du serveur, et ils finissent souvent en spam. Il vaut mieux installer une extension SMTP, par exemple [WP Mail SMTP](https://wordpress.org/plugins/wp-mail-smtp/) ou [FluentSMTP](https://wordpress.org/plugins/fluent-smtp/), reliée à une vraie boîte mail du domaine (par exemple `contact@votre-site.fr`). Le bouton « Envoyer un mail de test » permet ensuite de vérifier que tout fonctionne.
+
+### Tâches planifiées (cron)
+
+Les rappels et la suppression des données passent par WP-Cron. WP-Cron se déclenche seulement quand quelqu'un visite le site : si le site est peu visité, un rappel peut ne jamais partir.
+
+Pour être tranquille, ajoutez une tâche planifiée qui lance `wp-cron.php` régulièrement :
+
+- **OVH (hébergement mutualisé)** : **Hébergement → Tâches planifiées - Cron → Ajouter**. Indiquer le fichier `www/wp-cron.php` (à adapter si WordPress est dans un sous-dossier), choisir la version de PHP du site et une fréquence **toutes les heures**. C'est le minimum sur le mutualisé OVH, et il suffit : les rappels « 2 h avant » partent entre 2 h et 1 h avant la table.
+- **Autres hébergeurs ou serveur** : appeler `https://votre-site.fr/wp-cron.php` toutes les 15 minutes, avec la crontab du serveur ou un service gratuit comme [cron-job.org](https://cron-job.org).
+
+Gardez WP-Cron actif : n'ajoutez pas `DISABLE_WP_CRON` dans `wp-config.php` sans avoir vérifié que la tâche planifiée fonctionne.
+
+## Données personnelles
+
+RésaTable enregistre :
+
+- les pseudos ;
+- les inscriptions et les favoris ;
+- les tables créées ;
+- un journal des actions ;
+- les mails saisis par les orgas.
+
+Les messages du formulaire de contact ne sont pas enregistrés : ils sont seulement envoyés par mail aux orgas.
+
+Après l'événement, au bout du délai choisi dans « Options » (30 jours par défaut), les **mails sont effacés** et les identifiants de connexion supprimés. Les pseudos et les tables restent, pour les statistiques. Supprimer l'événement efface tout.
+
+## Tester sans rendre public (prototype)
+
+Pour tester RésaTable sur le vrai site sans que le public le voie :
+
+1. **Sauvegarder le site** avant d'installer, par exemple avec UpdraftPlus.
+2. Installer et activer le plugin, puis créer l'événement en statut **Brouillon**.
+3. Créer la page avec le shortcode, **Visibilité : Protégée par mot de passe**. Ne pas l'ajouter au menu.
+4. Choisir cette page dans l'événement, puis passer le statut à « Ouvert aux MJ » ou « Ouvert » pour les testeur·ses.
+5. Donner aux testeur·ses le lien (joueureuses ou MJ) et le mot de passe de la page.
+
+Pour l'ouverture au public : enlever le mot de passe de la page, ajouter la page au menu, et générer un nouveau lien MJ si l'ancien a trop circulé pendant les tests.
+
+## Adapter à son association
+
+La plupart des réglages se font dans l'administration : listes de thèmes, de TW et d'outils de sécurité, textes d'aide, options de l'événement. Pour aller plus loin, les développeur·ses disposent de filtres et d'actions WordPress.
+
+| Filtre | Rôle |
+|---|---|
+| `resatable_catalog` | Modifier les listes de thèmes, de TW et d'outils de sécurité. |
+| `resatable_universes` | Modifier la liste d'univers de jeu proposés aux MJ. |
+| `resatable_mail` | Modifier un mail avant l'envoi : `to`, `subject`, `html`, `headers`. Reçoit aussi l'événement. |
+| `resatable_capture_mails` | `true` pour enregistrer les mails dans `uploads/resatable-mails/` au lieu de les envoyer. Activé par défaut en environnement local. |
+
+| Action | Déclenchée quand… |
+|---|---|
+| `resatable_game_created` | une table est créée |
+| `resatable_game_updated`, `resatable_game_moved` | une table est modifiée, ou change d'horaire ou de place |
+| `resatable_game_cancelled` | une table est annulée |
+| `resatable_booking_created`, `resatable_booking_cancelled` | une personne s'inscrit ou se désinscrit |
+
+Le plugin n'est pas traduit : les textes sont en français dans le code.
+
+## Développement
+
+Il faut [Node.js](https://nodejs.org) 20 ou plus récent et [Docker](https://www.docker.com). PHP n'est pas nécessaire sur la machine : WordPress tourne dans Docker grâce à [wp-env](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/).
+
+```sh
+npm install
+npm run env:start   # WordPress local sur http://localhost:8888 (admin / password)
+npm run start       # compile le JavaScript et le CSS à chaque modification
+npm run seed        # crée un événement de démonstration (page /reservation-demo/)
+npm run zip         # fabrique resatable.zip, prêt à installer
+```
+
+Les scripts de test sont dans [.dev/](.dev/). On les lance dans WordPress, après `npm run seed` :
+
+```sh
+npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-public.php
+```
+
+Pour reproduire un vrai site en local (autres extensions, thème, médias), ajoutez des `mappings` dans un fichier `.wp-env.override.json`. Ce fichier n'est pas versionné.
+
+**Organisation du code**
+
+- [resatable.php](resatable.php) : point d'entrée du plugin.
+- [includes/](includes/) : PHP. Tables SQL, placement, inscriptions, mails, API REST (`/wp-json/resatable/v1/`).
+- [src/admin/](src/admin/) : administration, en React avec `@wordpress/components`.
+- [src/front/](src/front/) : page publique, en React.
+
+## Licence
+
+[GPL-2.0-or-later](LICENSE), comme WordPress.
+
+La police [Roboto](https://github.com/googlefonts/roboto-classic), incluse dans le plugin, est distribuée sous [SIL Open Font License 1.1](licenses/roboto-OFL.txt).

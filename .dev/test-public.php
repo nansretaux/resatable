@@ -1,7 +1,7 @@
 <?php
 /**
  * Test manuel des routes publiques (après seed.php).
- * Usage : npx wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/test-public.php
+ * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-public.php
  */
 
 use Resatable\Events;

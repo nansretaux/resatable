@@ -177,7 +177,7 @@ class Rest_Public {
 		if ( is_wp_error( $event ) ) {
 			return $event;
 		}
-		if ( ! self::rate_limit( 'identify', 30 ) ) {
+		if ( ! self::rate_limit( 'identify', 300 ) ) {
 			return new WP_Error( 'too_many', 'Trop de tentatives, réessaie dans quelques minutes.', [ 'status' => 429 ] );
 		}
 
@@ -236,7 +236,7 @@ class Rest_Public {
 		if ( is_wp_error( $event ) ) {
 			return $event;
 		}
-		if ( ! self::rate_limit( 'contact', 5 ) ) {
+		if ( ! self::rate_limit( 'contact', 10 ) ) {
 			return new WP_Error( 'too_many', 'Tu as déjà envoyé plusieurs messages, réessaie dans quelques minutes.', [ 'status' => 429 ] );
 		}
 		$ok = Help::contact( $event, (array) $r->get_json_params() );
@@ -252,7 +252,7 @@ class Rest_Public {
 		if ( ! $person ) {
 			return self::not_identified();
 		}
-		if ( ! self::rate_limit( 'create', 30 ) ) {
+		if ( ! self::rate_limit( 'create', 30, 'p' . $person->id ) ) {
 			return new WP_Error( 'too_many', 'Trop de tables créées d’un coup, réessaie dans quelques minutes.', [ 'status' => 429 ] );
 		}
 		$id = Games::create( $event, $person, (array) $r->get_json_params() );
@@ -285,7 +285,7 @@ class Rest_Public {
 		if ( ! $person ) {
 			return self::not_identified();
 		}
-		if ( ! self::rate_limit( 'mutate', 120 ) ) {
+		if ( ! self::rate_limit( 'mutate', 120, 'p' . $person->id ) ) {
 			return new WP_Error( 'too_many', 'Trop d’actions d’un coup, réessaie dans quelques minutes.', [ 'status' => 429 ] );
 		}
 		$result = $action( $event, $person, (int) $r['id'] );
@@ -306,11 +306,16 @@ class Rest_Public {
 	}
 
 	/**
-	 * Limite simple par adresse IP sur 10 minutes, contre les robots.
+	 * Limite simple sur 10 minutes, contre les robots.
+	 *
+	 * Par défaut la limite porte sur l'adresse IP. Les actions des personnes identifiées sont
+	 * comptées par personne ($who) : sur place, tout le monde partage souvent la même IP (wifi du lieu).
 	 */
-	private static function rate_limit( string $bucket, int $max ): bool {
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
-		$key = 'rt_rl_' . $bucket . '_' . md5( $ip );
+	private static function rate_limit( string $bucket, int $max, string $who = '' ): bool {
+		if ( '' === $who ) {
+			$who = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+		}
+		$key = 'rt_rl_' . $bucket . '_' . md5( $who );
 		$n   = (int) get_transient( $key );
 		if ( $n >= $max ) {
 			return false;

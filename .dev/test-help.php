@@ -1,7 +1,7 @@
 <?php
 /**
  * Test de l'aide / FAQ et du formulaire de contact (après seed.php).
- * Usage : npx wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/test-help.php
+ * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-help.php
  */
 
 use Resatable\Catalog;
@@ -56,11 +56,39 @@ echo 'contact valide → ' . call( 'POST', $base, [ 'name' => 'Camille', 'email'
 foreach ( $mails as $m ) {
 	echo "   $m\n";
 }
+delete_transient( 'rt_rl_contact_' . md5( sanitize_text_field( $_SERVER['REMOTE_ADDR'] ?? 'unknown' ) ) ); // repart de zéro
 $codes = [];
-for ( $i = 0; $i < 4; $i++ ) {
+for ( $i = 0; $i < 12; $i++ ) {
 	$codes[] = call( 'POST', $base, [ 'name' => 'Camille', 'email' => 'camille@example.org', 'message' => 'Message répété ' . $i ] )[0];
 }
-echo 'limite anti-abus (5 par 10 min) → ' . implode( ',', $codes ) . "\n";
+echo 'limite anti-abus (10 par 10 min) → ' . implode( ',', $codes ) . "\n";
+
+// Actions des personnes identifiées : comptées par personne, pas par IP (wifi partagé sur place).
+$pub   = '/resatable/v1/public/events/demo';
+$ident = function ( $pseudo ) use ( $pub ) {
+	$r = new WP_REST_Request( 'POST', "$pub/identify" );
+	$r->set_header( 'content-type', 'application/json' );
+	$r->set_body( wp_json_encode( [ 'pseudo' => $pseudo ] ) );
+	return rest_do_request( $r )->get_data()['token'];
+};
+$fav = function ( $token, $game ) use ( $pub ) {
+	$r = new WP_REST_Request( 'POST', "$pub/games/$game/favorite" );
+	$r->set_header( 'X-Resatable-Token', $token );
+	return rest_do_request( $r )->get_status();
+};
+$game = $state['games'][0]['id'];
+$t1   = $ident( 'Limite Un' );
+$t2   = $ident( 'Limite Deux' );
+$c1   = array_map( fn() => $fav( $t1, $game ), range( 1, 121 ) );
+echo 'même IP : personne 1 après 121 actions → ' . end( $c1 ) . ', personne 2 → ' . $fav( $t2, $game ) . "\n";
+global $wpdb;
+$people = \Resatable\Events::table( 'people' );
+foreach ( [ 'Limite Un', 'Limite Deux' ] as $p ) {
+	$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $people WHERE pseudo = %s", $p ) );
+	$wpdb->delete( \Resatable\Events::table( 'favorites' ), [ 'person_id' => $id ] );
+	$wpdb->delete( $people, [ 'id' => $id ] );
+	delete_transient( 'rt_rl_mutate_' . md5( 'p' . $id ) );
+}
 
 Help::reset();
 Catalog::reset();

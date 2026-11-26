@@ -1,7 +1,7 @@
 <?php
 /**
  * Données de démonstration pour le développement local.
- * Usage : npx wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/seed.php
+ * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/seed.php
  * Recrée l'événement « demo » (slug demo) et la page privée « Réservation (démo) ».
  */
 

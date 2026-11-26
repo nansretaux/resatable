@@ -1,7 +1,7 @@
 <?php
 /**
  * Test du placement automatique et de la création / modification / annulation de tables.
- * Usage : npx wp-env run cli wp eval-file wp-content/plugins/mimicfest/.dev/test-placement.php
+ * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-placement.php
  */
 
 use Resatable\Events;
@@ -50,7 +50,10 @@ function where( $data ) {
 		$alt = isset( $data['data']['alternatives'] ) ? ' alternatives=' . implode( ' | ', array_map( fn( $a ) => "{$a['kind']} {$a['starts_at']} {$a['duration']}min", $data['data']['alternatives'] ) ) : '';
 		return ( $data['message'] ?? '?' ) . $alt;
 	}
-	$g = array_values( array_filter( $data['games'], fn( $g ) => $g['id'] === $data['saved'] ) )[0];
+	$g = array_values( array_filter( $data['games'], fn( $g ) => $g['id'] === $data['saved'] ) )[0] ?? null;
+	if ( ! $g ) {
+		return 'table retirée de la liste publique';
+	}
 	return "{$g['space']['name']}#{$g['spot']} {$g['starts_at']}–" . substr( $g['ends_at'], 11 );
 }
 function gm( $base, $pseudo, $mj ) {
