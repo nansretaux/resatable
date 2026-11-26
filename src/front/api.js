@@ -56,6 +56,7 @@ export function createApi( slug, getToken ) {
 		load: ( mj ) => request( 'GET', base, null, mj ? { mj } : {} ),
 		identify: ( body ) => request( 'POST', `${ base }/identify`, body ),
 		becomeGm: ( mj ) => request( 'POST', `${ base }/me/gm`, { mj } ),
+		contact: ( data ) => request( 'POST', `${ base }/contact`, data ),
 		createGame: ( data ) => request( 'POST', `${ base }/games`, data ),
 		updateGame: ( id, data ) => request( 'PUT', `${ base }/games/${ id }`, data ),
 		cancelGame: ( id ) => request( 'DELETE', `${ base }/games/${ id }` ),

@@ -209,8 +209,8 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 			<Modal title="Des joueureuses sont inscrit·es" onClose={ () => setView( 'form' ) } className="rt-modal--small">
 				<p>
 					{ booked } joueureuse{ booked > 1 ? 's sont' : ' est' } déjà inscrit·e{ booked > 1 ? 's' : '' } à ta
-					table. { booked > 1 ? 'Iels seront prévenu·es' : 'Iel sera prévenu·e' } du changement
-					d’horaire par mail.
+					table. Pense à prévenir { booked > 1 ? 'ces personnes' : 'cette personne' } du changement
+					d’horaire.
 				</p>
 				<div className="rt-stack">
 					<button type="button" className="rt-btn rt-btn--primary" disabled={ busy } onClick={ () => submit( {}, true ) }>

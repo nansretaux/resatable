@@ -56,6 +56,15 @@ class Rest_Public {
 		);
 		register_rest_route(
 			self::NS,
+			$base . '/contact',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ self::class, 'contact' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
 			$base . '/games',
 			[
 				'methods'             => 'POST',
@@ -135,14 +144,16 @@ class Rest_Public {
 			],
 			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
 			'games'   => Games::public_list( $event ),
+			'help'    => Help::get(),
 			'me'      => $person ? [
 				'id'         => (int) $person->id,
 				'pseudo'     => $person->pseudo,
-				'email'      => $person->email,
+				'email'      => People::public_email( $person->email ),
 				'is_gm'      => (bool) $person->is_gm,
 				'bookings'   => Games::person_bookings( (int) $person->id ),
 				'favorites'  => Games::person_favorites( (int) $person->id ),
 				'gm_players' => (object) Games::players_of_gm( (int) $person->id ),
+				'cancelled'  => Games::person_cancelled( (int) $person->id ),
 			] : null,
 			'gm_link' => '' === $mj ? null : ( Events::check_gm_token( (int) $event['id'], $mj ) ? 'valid' : 'invalid' ),
 			'preview' => 'draft' === $event['status'],
@@ -175,14 +186,7 @@ class Rest_Public {
 			return new WP_Error( 'invalid_gm_link', 'Ce lien MJ n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
 		}
 
-		$choice = (string) $r->get_param( 'pseudo_choice' );
-		$person = People::identify(
-			(int) $event['id'],
-			(string) $r->get_param( 'pseudo' ),
-			(string) $r->get_param( 'email' ),
-			in_array( $choice, [ 'keep', 'update' ], true ) ? $choice : '',
-			'' !== $mj
-		);
+		$person = People::identify( (int) $event['id'], (string) $r->get_param( 'pseudo' ), '' !== $mj );
 		if ( is_wp_error( $person ) ) {
 			return $person;
 		}
@@ -225,6 +229,18 @@ class Rest_Public {
 			$r,
 			fn( $event, $person, $id ) => Games::set_favorite( $event, $person, $id, 'DELETE' !== $r->get_method() )
 		);
+	}
+
+	public static function contact( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		if ( ! self::rate_limit( 'contact', 5 ) ) {
+			return new WP_Error( 'too_many', 'Tu as déjà envoyé plusieurs messages, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+		}
+		$ok = Help::contact( $event, (array) $r->get_json_params() );
+		return is_wp_error( $ok ) ? $ok : new WP_REST_Response( [ 'sent' => true ] );
 	}
 
 	public static function create_game( WP_REST_Request $r ) {

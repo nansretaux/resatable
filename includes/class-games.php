@@ -465,6 +465,30 @@ class Games {
 		return $data;
 	}
 
+	/**
+	 * Tables annulées auxquelles la personne était inscrite (pour l'avertir sur la page, faute de mail).
+	 */
+	public static function person_cancelled( int $person_id ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT g.id, g.title, g.starts_at FROM ' . Events::table( 'bookings' ) . ' b
+				INNER JOIN ' . Events::table( 'games' ) . " g ON g.id = b.game_id
+				WHERE b.person_id = %d AND g.status = 'cancelled'
+				ORDER BY g.starts_at",
+				$person_id
+			)
+		);
+		return array_map(
+			fn( $r ) => [
+				'id'        => (int) $r->id,
+				'title'     => $r->title,
+				'starts_at' => substr( $r->starts_at, 0, 16 ),
+			],
+			$rows ? $rows : []
+		);
+	}
+
 	public static function person_bookings( int $person_id ): array {
 		global $wpdb;
 		return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( 'SELECT game_id FROM ' . Events::table( 'bookings' ) . ' WHERE person_id = %d', $person_id ) ) );

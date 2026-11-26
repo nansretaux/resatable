@@ -160,7 +160,7 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 				{ confirm && (
 					<Confirm
 						title="Annuler ton inscription ?"
-						message={ `Es-tu sûr·e de vouloir annuler ton inscription à « ${ game.title } » ? Le ou la MJ en sera informé·e.` }
+						message={ `Es-tu sûr·e de vouloir annuler ton inscription à « ${ game.title } » ?` }
 						confirmLabel="Oui, annuler"
 						busy={ busy }
 						onCancel={ () => setConfirm( false ) }
@@ -195,7 +195,7 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 	);
 }
 
-export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel } ) {
+export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp } ) {
 	const day = eventDayOf( game.starts_at, days );
 	const themes = game.themes.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id );
 	const isOwner = me && game.gm.id === me.id;
@@ -274,14 +274,24 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 
 				{ game.triggers.length > 0 && (
 					<>
-						<h3>Triggers warnings</h3>
+						<h3>
+							Triggers warnings{ ' ' }
+							<button type="button" className="rt-what" onClick={ () => onHelp( 'triggers' ) }>
+								c’est quoi ?
+							</button>
+						</h3>
 						<InfoTags ids={ game.triggers } items={ catalog.triggers } />
 					</>
 				) }
 
 				{ game.safety_tools.length > 0 && (
 					<>
-						<h3>Outils de sécurité émotionnelle</h3>
+						<h3>
+							Outils de sécurité émotionnelle{ ' ' }
+							<button type="button" className="rt-what" onClick={ () => onHelp( 'safety' ) }>
+								c’est quoi ?
+							</button>
+						</h3>
 						<InfoTags ids={ game.safety_tools } items={ catalog.safety } />
 					</>
 				) }

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/el
 import { createApi, tokenStore } from './api';
 import { Confirm, ThemeVars, Toast } from './ui';
 import GameForm from './GameForm';
+import Help from './Help';
 import Identify from './Identify';
 import { GameCard, GameDetail, GameMini } from './Games';
 import { EMPTY_FILTERS, Filters, applyFilters } from './Filters';
-import { dayLong, eventDates, eventDayOf } from './format';
+import { dayLong, dayShort, eventDates, eventDayOf, hour } from './format';
 
 function Section( { title, id, children } ) {
 	return (
@@ -48,6 +49,14 @@ export default function App( { slug, themeVars } ) {
 	const [ toast, setToast ] = useState( null );
 	const [ form, setForm ] = useState( null ); // { game } : null pour une création
 	const [ cancelTarget, setCancelTarget ] = useState( null );
+	const [ dismissed, setDismissed ] = useState( () => {
+		try {
+			return JSON.parse( window.localStorage.getItem( `resatable:${ slug }:dismissed` ) || '[]' );
+		} catch {
+			return [];
+		}
+	} );
+	const [ help, setHelp ] = useState( () => ( window.location.hash === '#aide' ? { section: null } : null ) );
 	const pending = useRef( null );
 	const toastTimer = useRef();
 
@@ -233,7 +242,7 @@ export default function App( { slug, themeVars } ) {
 					{ me ? (
 						<>
 							<p>
-								Bienvenue <strong>{ me.pseudo }</strong> <span className="rt-muted">({ me.email })</span> !
+								Bienvenue <strong>{ me.pseudo }</strong> !
 							</p>
 							<button type="button" className="rt-link" onClick={ logout }>
 								Ce n’est pas moi
@@ -251,6 +260,32 @@ export default function App( { slug, themeVars } ) {
 						</>
 					) }
 				</div>
+
+				{ me?.cancelled
+					?.filter( ( c ) => ! dismissed.includes( c.id ) )
+					.map( ( c ) => (
+						<p key={ c.id } className="rt-banner rt-banner--warn rt-banner--row">
+							<span>
+								La table « { c.title } » ({ dayShort( eventDayOf( c.starts_at, days ) ) }, { hour( c.starts_at ) }) à
+								laquelle tu étais inscrit·e a été annulée.
+							</span>
+							<button
+								type="button"
+								className="rt-link"
+								onClick={ () => {
+									const next = [ ...dismissed, c.id ];
+									setDismissed( next );
+									try {
+										window.localStorage.setItem( `resatable:${ slug }:dismissed`, JSON.stringify( next ) );
+									} catch {
+										// Stockage indisponible : le bandeau reviendra à la prochaine visite.
+									}
+								} }
+							>
+								Compris
+							</button>
+						</p>
+					) ) }
 
 				{ event.status === 'gm_open' && (
 					<p className="rt-banner">
@@ -365,6 +400,7 @@ export default function App( { slug, themeVars } ) {
 						onUnbook={ unbook }
 						onEdit={ openEdit }
 						onCancel={ askCancel }
+						onHelp={ ( section ) => setHelp( { section } ) }
 					/>
 				) }
 
@@ -386,7 +422,7 @@ export default function App( { slug, themeVars } ) {
 						message={
 							`Es-tu sûr·e de vouloir annuler ta table « ${ cancelTarget.title } » ?` +
 							( cancelTarget.booked
-								? ` Les ${ cancelTarget.booked } inscrit·e${ cancelTarget.booked > 1 ? 's' : '' } seront prévenu·es par mail.`
+								? ` ${ cancelTarget.booked } joueureuse${ cancelTarget.booked > 1 ? 's sont inscrites' : ' est inscrite' } : un message les avertira sur la page.`
 								: '' )
 						}
 						confirmLabel="Oui, annuler ma table"
@@ -401,12 +437,28 @@ export default function App( { slug, themeVars } ) {
 						api={ api }
 						mj={ gmLinkValid ? mj : '' }
 						gmContext={ gmContext }
-						retentionDays={ event.retention_days }
 						onDone={ onIdentified }
 						onClose={ () => {
 							pending.current = null;
 							setIdentifying( false );
 						} }
+					/>
+				) }
+
+				<footer className="rt-footer">
+					<button type="button" className="rt-link" onClick={ () => setHelp( { section: null } ) }>
+						Aide / FAQ
+					</button>
+				</footer>
+
+				{ help && (
+					<Help
+						help={ state.help }
+						catalog={ catalog }
+						api={ api }
+						me={ me }
+						section={ help.section }
+						onClose={ () => setHelp( null ) }
 					/>
 				) }
 

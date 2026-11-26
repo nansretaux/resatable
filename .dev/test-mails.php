@@ -54,8 +54,8 @@ global $wpdb;
 $mj      = $wpdb->get_var( $wpdb->prepare( 'SELECT gm_token FROM ' . Events::table( 'events' ) . ' WHERE id = %d', $ev['id'] ) );
 $state   = call( 'GET', $base );
 $by      = array_column( $state['games'], null, 'title' );
-$player  = call( 'POST', "$base/identify", [ 'pseudo' => 'Testeuse', 'email' => 'testeuse@example.org' ] )['token'];
-$gm      = call( 'POST', "$base/identify", [ 'pseudo' => 'Morgane', 'email' => 'morgane@example.test', 'mj' => $mj ] )['token'];
+$player  = call( 'POST', "$base/identify", [ 'pseudo' => 'Testeuse' ] )['token'];
+$gm      = call( 'POST', "$base/identify", [ 'pseudo' => 'Morgane', 'mj' => $mj ] )['token'];
 $fdm     = $by['Fin du monde, saison 2']['id'];
 
 call( 'POST', "$base/games/$fdm/booking", null, $player );

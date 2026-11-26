@@ -20,6 +20,7 @@ class Rest_Admin {
 	public static function init(): void {
 		add_action( 'rest_api_init', [ self::class, 'routes' ] );
 		add_action( 'rest_api_init', [ self::class, 'board_routes' ] );
+		add_action( 'rest_api_init', [ self::class, 'help_routes' ] );
 	}
 
 	public static function can_manage(): bool {
@@ -231,6 +232,52 @@ class Rest_Admin {
 					return is_wp_error( $p ) ? $p : (int) $p->id;
 				}
 			)
+		);
+	}
+
+	/**
+	 * Page « Aide / FAQ » : textes, FAQ et listes de tags (thèmes, triggers warnings, outils de sécurité).
+	 */
+	public static function help_routes(): void {
+		$perm  = [ self::class, 'can_manage' ];
+		$reply = fn() => new WP_REST_Response(
+			[
+				'help'    => Help::get(),
+				'catalog' => Catalog::public(),
+			]
+		);
+		register_rest_route(
+			self::NS,
+			'/admin/help',
+			[
+				[
+					'methods'             => 'GET',
+					'callback'            => $reply,
+					'permission_callback' => $perm,
+				],
+				[
+					'methods'             => 'PUT',
+					'callback'            => function ( WP_REST_Request $r ) use ( $reply ) {
+						Help::save( (array) $r->get_param( 'help' ) );
+						Catalog::save( (array) $r->get_param( 'catalog' ) );
+						return $reply();
+					},
+					'permission_callback' => $perm,
+				],
+			]
+		);
+		register_rest_route(
+			self::NS,
+			'/admin/help/reset',
+			[
+				'methods'             => 'POST',
+				'callback'            => function () use ( $reply ) {
+					Help::reset();
+					Catalog::reset();
+					return $reply();
+				},
+				'permission_callback' => $perm,
+			]
 		);
 	}
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * Participant·es d'un événement (MJ et joueureuses), sans compte WordPress.
- * Identité = mail (unique par événement) ; le pseudo est le nom affiché (unique aussi).
+ * Identité = pseudo (unique par événement). Le mail est facultatif : seul·es les orgas peuvent en renseigner un.
  * Le navigateur garde un jeton qui évite de se réidentifier.
  *
  * @package Resatable
@@ -42,50 +42,33 @@ class People {
 		);
 	}
 
+	public static function by_pseudo( int $event_id, string $pseudo ): ?object {
+		global $wpdb;
+		// La collation de la base ignore la casse : « pierre » et « Pierre » sont le même pseudo.
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . Events::table( 'people' ) . ' WHERE event_id = %d AND pseudo = %s', $event_id, $pseudo )
+		);
+		return $row ? $row : null;
+	}
+
 	/**
-	 * @param string $choice '' (premier essai), 'keep' (garder l'ancien pseudo) ou 'update' (prendre le nouveau).
-	 * @param bool   $as_gm  Arrivé·e par un lien MJ valide.
+	 * Identification par pseudo seul : un pseudo déjà utilisé sur l'événement retrouve la même personne
+	 * (et ses tables) ; sinon une nouvelle personne est créée.
+	 *
+	 * @param bool $as_gm Arrivé·e par un lien MJ valide.
 	 * @return object|WP_Error La personne, avec son jeton.
 	 */
-	public static function identify( int $event_id, string $pseudo, string $email, string $choice, bool $as_gm ) {
+	public static function identify( int $event_id, string $pseudo, bool $as_gm ) {
 		global $wpdb;
-		$table = Events::table( 'people' );
-
+		$table  = Events::table( 'people' );
 		$pseudo = trim( preg_replace( '/\s+/', ' ', sanitize_text_field( $pseudo ) ) );
-		$email  = strtolower( trim( sanitize_email( $email ) ) );
 
-		$errors = [];
 		if ( mb_strlen( $pseudo ) < 2 || mb_strlen( $pseudo ) > 40 ) {
-			$errors[] = 'Ton pseudo doit faire entre 2 et 40 caractères.';
-		}
-		if ( ! is_email( $email ) ) {
-			$errors[] = 'Ton adresse mail ne semble pas valide.';
-		}
-		if ( $errors ) {
-			return new WP_Error( 'invalid_identity', implode( ' ', $errors ), [ 'status' => 400 ] );
+			return new WP_Error( 'invalid_identity', 'Ton pseudo doit faire entre 2 et 40 caractères.', [ 'status' => 400 ] );
 		}
 
-		$person = self::by_email( $event_id, $email );
-
+		$person = self::by_pseudo( $event_id, $pseudo );
 		if ( $person ) {
-			if ( 0 !== strcasecmp( $person->pseudo, $pseudo ) ) {
-				if ( '' === $choice ) {
-					return new WP_Error(
-						'pseudo_differs',
-						sprintf( 'Avec ce mail, ton pseudo était « %s ».', $person->pseudo ),
-						[
-							'status'       => 409,
-							'known_pseudo' => $person->pseudo,
-						]
-					);
-				}
-				if ( 'update' === $choice ) {
-					if ( self::pseudo_taken( $event_id, $pseudo, (int) $person->id ) ) {
-						return self::pseudo_taken_error();
-					}
-					$wpdb->update( $table, [ 'pseudo' => $pseudo ], [ 'id' => $person->id ] );
-				}
-			}
 			$changes = [];
 			if ( $as_gm && ! $person->is_gm ) {
 				$changes['is_gm'] = 1;
@@ -96,30 +79,28 @@ class People {
 			if ( $changes ) {
 				$wpdb->update( $table, $changes, [ 'id' => $person->id ] );
 			}
-			return self::by_email( $event_id, $email );
+			return self::get( $event_id, (int) $person->id );
 		}
 
-		if ( self::pseudo_taken( $event_id, $pseudo ) ) {
-			return self::pseudo_taken_error();
-		}
-
-		$ok = $wpdb->insert(
+		$wpdb->insert(
 			$table,
 			[
 				'event_id'   => $event_id,
 				'pseudo'     => $pseudo,
-				'email'      => $email,
+				'email'      => self::placeholder_email(),
 				'is_gm'      => $as_gm ? 1 : 0,
 				'token'      => self::new_token(),
 				'created_at' => current_time( 'mysql' ),
 			]
 		);
-		if ( ! $ok ) {
-			// Cas rare : deux identifications simultanées avec le même mail.
-			$person = self::by_email( $event_id, $email );
-			return $person ? $person : new WP_Error( 'db_error', 'Impossible de t’identifier, réessaie.', [ 'status' => 500 ] );
-		}
-		return self::by_email( $event_id, $email );
+		// Deux identifications simultanées avec le même pseudo : on retrouve celle qui a été créée.
+		$person = self::by_pseudo( $event_id, $pseudo );
+		return $person ? $person : new WP_Error( 'db_error', 'Impossible de t’identifier, réessaie.', [ 'status' => 500 ] );
+	}
+
+	/** Adresse fictive (unique) pour les personnes sans mail : aucun mail ne leur est jamais envoyé. */
+	public static function placeholder_email(): string {
+		return strtolower( wp_generate_password( 16, false ) ) . '@' . self::NO_EMAIL_DOMAIN;
 	}
 
 	/** Les personnes inscrites sur place sans mail reçoivent une adresse fictive, jamais utilisée. */
@@ -211,7 +192,7 @@ class People {
 			[
 				'event_id'   => $event_id,
 				'pseudo'     => $pseudo,
-				'email'      => '' !== $email ? $email : wp_generate_password( 16, false ) . '@' . self::NO_EMAIL_DOMAIN,
+				'email'      => '' !== $email ? $email : self::placeholder_email(),
 				'is_gm'      => $is_gm ? 1 : 0,
 				'token'      => self::new_token(),
 				'created_at' => current_time( 'mysql' ),

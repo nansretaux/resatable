@@ -130,7 +130,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 		}
 		const moved = current && ( x.starts_at !== current.starts_at || Number( x.duration ) !== current.duration || x.place !== `${ current.space.id }:${ current.spot }` );
 		// eslint-disable-next-line no-alert
-		if ( moved && current.booked && ! window.confirm( `${ current.booked } joueureuse(s) inscrite(s) seront prévenue(s) du changement par mail. Continuer ?` ) ) {
+		if ( moved && current.booked && ! window.confirm( `${ current.booked } joueureuse(s) inscrite(s). Celles qui ont un mail seront prévenues du changement. Continuer ?` ) ) {
 			return;
 		}
 		const [ spaceId, spot ] = x.place ? x.place.split( ':' ).map( Number ) : [ 0, 0 ];
@@ -156,7 +156,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 
 	const cancel = () => {
 		const msg = current.booked
-			? `Annuler « ${ current.title } » ? Les ${ current.booked } inscrit·es seront prévenu·es par mail.`
+			? `Annuler « ${ current.title } » ? Les ${ current.booked } inscrit·es verront l’annulation sur la page (et par mail pour celles et ceux qui en ont un).`
 			: `Annuler « ${ current.title } » ?`;
 		// eslint-disable-next-line no-alert
 		if ( window.confirm( msg ) ) {

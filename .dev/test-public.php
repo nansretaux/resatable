@@ -35,15 +35,14 @@ foreach ( [ 'Le manoir des brumes', 'Intrigues à la cour', 'Néon & Chrome', 'F
 	echo "  $title : {$g['booked']}/{$g['players_max']} capacité {$g['capacity']} → {$g['fill']}\n";
 }
 
-show( 'identification invalide', call( 'POST', "$base/identify", [ 'pseudo' => 'x', 'email' => 'pas-un-mail' ] ) );
-show( 'pseudo pris par un autre mail', call( 'POST', "$base/identify", [ 'pseudo' => 'pierre.l', 'email' => 'autre@example.org' ] ) );
-[ $st, $me ] = call( 'POST', "$base/identify", [ 'pseudo' => 'Alix', 'email' => 'Alix@Example.org ' ] );
+show( 'identification invalide', call( 'POST', "$base/identify", [ 'pseudo' => 'x' ] ) );
+show( 'pseudo existant (casse ignorée)', call( 'POST', "$base/identify", [ 'pseudo' => 'pierre.l' ] ) );
+[ $st, $me ] = call( 'POST', "$base/identify", [ 'pseudo' => '  Alix  ' ] );
 show( 'nouvelle personne', [ $st, $me ] );
 $token = $me['token'];
-show( 'même mail, autre pseudo', call( 'POST', "$base/identify", [ 'pseudo' => 'Alix2', 'email' => 'alix@example.org' ] ) );
-show( '… garder l’ancien', call( 'POST', "$base/identify", [ 'pseudo' => 'Alix2', 'email' => 'alix@example.org', 'pseudo_choice' => 'keep' ] ) );
-show( '… prendre un pseudo déjà pris', call( 'POST', "$base/identify", [ 'pseudo' => 'Lou', 'email' => 'alix@example.org', 'pseudo_choice' => 'update' ] ) );
-show( 'lien MJ invalide', call( 'POST', "$base/identify", [ 'pseudo' => 'Alix', 'email' => 'alix@example.org', 'mj' => 'faux' ] ) );
+echo '  mail exposé à la personne : ' . var_export( $me['me']['email'], true ) . "\n";
+show( 'même pseudo, autre appareil → même jeton', [ 200, [ 'message' => var_export( call( 'POST', "$base/identify", [ 'pseudo' => 'ALIX' ] )[1]['token'] === $token, true ) ] ] );
+show( 'lien MJ invalide', call( 'POST', "$base/identify", [ 'pseudo' => 'Alix', 'mj' => 'faux' ] ) );
 
 $id = fn( $t ) => $games[ $t ]['id'];
 show( 'inscription sans jeton', call( 'POST', "$base/games/{$id('Néon & Chrome')}/booking" ) );
@@ -69,9 +68,15 @@ Events::set_cap_released( $ev['id'], true );
 show( 'après levée manuelle', call( 'POST', "$base/games/{$id('Le dernier train')}/booking", null, $token ) );
 
 // MJ : Morgane passe par le lien MJ, et ne peut pas s'inscrire pendant sa propre table.
-[ , $m ] = call( 'POST', "$base/identify", [ 'pseudo' => 'Morgane', 'email' => 'morgane@example.test', 'mj' => '' ] );
+[ , $m ] = call( 'POST', "$base/identify", [ 'pseudo' => 'Morgane' ] );
 show( 'MJ s’inscrit pendant sa table', call( 'POST', "$base/games/{$id('La couronne brisée')}/booking", null, $m['token'] ) );
 show( 'MJ s’inscrit à sa propre table', call( 'POST', "$base/games/{$id('Le manoir des brumes')}/booking", null, $m['token'] ) );
+
+// Table annulée : Alix, inscrite à « Thé chez les fées », le voit sur la page.
+global $wpdb;
+$wpdb->update( Events::table( 'games' ), [ 'status' => 'cancelled' ], [ 'id' => $id( 'Thé chez les fées' ) ] );
+[ , $st ] = call( 'GET', $base, null, $token );
+echo 'tables annulées signalées à Alix : ' . implode( ', ', array_column( $st['me']['cancelled'], 'title' ) ) . "\n";
 
 // Remise en état.
 $ev = Events::get_by_slug( 'demo' );

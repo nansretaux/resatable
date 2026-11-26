@@ -12,8 +12,74 @@ defined( 'ABSPATH' ) || exit;
 
 class Catalog {
 
+	const OPTION = 'resatable_catalog';
+
+	/**
+	 * Listes utilisées : celles enregistrées par les orgas (page « Aide / FAQ »), sinon les listes par défaut.
+	 * Format interne : themes = [ id => libellé ], triggers / safety = [ id => [ libellé, description ] ].
+	 */
 	public static function get(): array {
-		$catalog = [
+		$catalog = self::defaults();
+		$saved   = get_option( self::OPTION );
+		if ( is_array( $saved ) ) {
+			foreach ( [ 'themes', 'triggers', 'safety' ] as $key ) {
+				if ( isset( $saved[ $key ] ) && is_array( $saved[ $key ] ) ) {
+					$catalog[ $key ] = [];
+					foreach ( $saved[ $key ] as $item ) {
+						$catalog[ $key ][ $item['id'] ] = 'themes' === $key ? $item['label'] : [ $item['label'], $item['description'] ?? '' ];
+					}
+				}
+			}
+		}
+		return apply_filters( 'resatable_catalog', $catalog );
+	}
+
+	/**
+	 * Enregistre les listes modifiées par les orgas. Les identifiants existants sont gardés
+	 * (les tables déjà créées y font référence) ; les nouveaux sont tirés du libellé.
+	 *
+	 * @param array $lists themes / triggers / safety : listes de { id?, label, description? }.
+	 */
+	public static function save( array $lists ): array {
+		$out = [];
+		foreach ( [ 'themes', 'triggers', 'safety' ] as $key ) {
+			$items = [];
+			$ids   = [];
+			foreach ( array_slice( (array) ( $lists[ $key ] ?? [] ), 0, 80 ) as $item ) {
+				$label = mb_substr( trim( sanitize_text_field( (string) ( $item['label'] ?? '' ) ) ), 0, 60 );
+				if ( '' === $label ) {
+					continue;
+				}
+				$id = sanitize_title( (string) ( $item['id'] ?? '' ) );
+				if ( '' === $id ) {
+					$id = sanitize_title( $label );
+				}
+				$base = $id;
+				for ( $i = 2; in_array( $id, $ids, true ); $i++ ) {
+					$id = $base . '-' . $i;
+				}
+				$ids[] = $id;
+				$row   = [
+					'id'    => $id,
+					'label' => $label,
+				];
+				if ( 'themes' !== $key ) {
+					$row['description'] = mb_substr( trim( sanitize_textarea_field( (string) ( $item['description'] ?? '' ) ) ), 0, 300 );
+				}
+				$items[] = $row;
+			}
+			$out[ $key ] = $items;
+		}
+		update_option( self::OPTION, $out, false );
+		return self::public();
+	}
+
+	public static function reset(): void {
+		delete_option( self::OPTION );
+	}
+
+	public static function defaults(): array {
+		return [
 			'themes'   => [
 				'fantasy'         => 'Fantastique',
 				'medieval'        => 'Médiéval',
@@ -66,8 +132,6 @@ class Catalog {
 				'debrief'       => [ 'Débriefing', 'Un temps d’échange à la fin de la partie sur ce qui a été vécu.' ],
 			],
 		];
-
-		return apply_filters( 'resatable_catalog', $catalog );
 	}
 
 	/**

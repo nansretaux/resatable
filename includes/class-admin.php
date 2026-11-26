@@ -11,7 +11,8 @@ defined( 'ABSPATH' ) || exit;
 
 class Admin {
 
-	const HOOK = 'toplevel_page_resatable';
+	/** Écrans de l'admin où l'app React est chargée. */
+	private static array $hooks = [];
 
 	public static function init(): void {
 		add_action( 'admin_menu', [ self::class, 'menu' ] );
@@ -19,20 +20,30 @@ class Admin {
 	}
 
 	public static function menu(): void {
-		add_menu_page( 'RésaTable', 'RésaTable', 'manage_resatable', 'resatable', [ self::class, 'render' ], 'dashicons-calendar-alt', 26 );
+		self::$hooks[] = add_menu_page( 'RésaTable', 'RésaTable', 'manage_resatable', 'resatable', [ self::class, 'render' ], 'dashicons-calendar-alt', 26 );
+		self::$hooks[] = add_submenu_page( 'resatable', 'Événements', 'Événements', 'manage_resatable', 'resatable', [ self::class, 'render' ] );
+		self::$hooks[] = add_submenu_page( 'resatable', 'Aide / FAQ', 'Aide / FAQ', 'manage_resatable', 'resatable-help', [ self::class, 'render_help' ] );
 	}
 
 	public static function render(): void {
+		self::root( 'events' );
+	}
+
+	public static function render_help(): void {
+		self::root( 'help' );
+	}
+
+	private static function root( string $view ): void {
 		if ( ! file_exists( RESATABLE_DIR . 'build/admin.asset.php' ) ) {
 			echo '<div class="notice notice-error"><p>RésaTable : les fichiers compilés sont absents. Lance <code>npm run build</code>.</p></div>';
 			return;
 		}
-		echo '<div class="wrap"><div id="resatable-admin"></div></div>';
+		printf( '<div class="wrap"><div id="resatable-admin" data-view="%s"></div></div>', esc_attr( $view ) );
 	}
 
 	public static function assets( string $hook ): void {
 		$asset_file = RESATABLE_DIR . 'build/admin.asset.php';
-		if ( self::HOOK !== $hook || ! file_exists( $asset_file ) ) {
+		if ( ! in_array( $hook, self::$hooks, true ) || ! file_exists( $asset_file ) ) {
 			return;
 		}
 		$asset = require $asset_file;

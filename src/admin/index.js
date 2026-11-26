@@ -2,6 +2,7 @@ import { createRoot, useState } from '@wordpress/element';
 import EventList from './EventList';
 import EventEditor from './EventEditor';
 import EventPage from './board/EventPage';
+import HelpEditor from './HelpEditor';
 import './admin.scss';
 
 // L'événement ouvert est gardé dans l'URL (&event=12 ou &event=new) pour survivre à un rechargement.
@@ -42,5 +43,5 @@ function App() {
 
 const root = document.getElementById( 'resatable-admin' );
 if ( root ) {
-	createRoot( root ).render( <App /> );
+	createRoot( root ).render( root.dataset.view === 'help' ? <HelpEditor /> : <App /> );
 }
