@@ -12,19 +12,9 @@ import {
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
-import { decodeEntities } from '@wordpress/html-entities';
-import {
-	errorMessages,
-	getEvent,
-	listPages,
-	regenerateToken,
-	saveEvent,
-	sendTestMail,
-	setCapReleased,
-} from './api';
+import { errorMessages, getEvent, saveEvent, sendTestMail, setCapReleased } from './api';
 import DaysEditor from './DaysEditor';
 import SpacesEditor from './SpacesEditor';
-import LinksPanel from './LinksPanel';
 import { REMINDER_LABELS, STATUS_LABELS, durationOptions } from './format';
 
 const { defaults } = window.resatableAdmin;
@@ -54,17 +44,54 @@ function Section( { title, children } ) {
 	);
 }
 
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Normalise une saisie : « f5a623 » → « #f5a623 », « #fa3 » → « #ffaa33 ». */
+function toHex( raw ) {
+	let v = raw.trim();
+	if ( v && ! v.startsWith( '#' ) ) {
+		v = `#${ v }`;
+	}
+	if ( /^#[0-9a-f]{3}$/i.test( v ) ) {
+		v = `#${ v[ 1 ] }${ v[ 1 ] }${ v[ 2 ] }${ v[ 2 ] }${ v[ 3 ] }${ v[ 3 ] }`;
+	}
+	return HEX.test( v ) ? v.toLowerCase() : null;
+}
+
+/** Couleur : pastille (sélecteur du navigateur) + code hexadécimal modifiable à la main. */
 function ColorField( { label, value, onChange } ) {
-	const id = `rt-color-${ label.replace( /\W+/g, '-' ) }`;
+	const [ text, setText ] = useState( value );
+	useEffect( () => setText( value ), [ value ] );
+	const id = `rt-color-${ label.replace( /[^a-z0-9]+/gi, '-' ) }`;
+
 	return (
 		<BaseControl id={ id } label={ label } __nextHasNoMarginBottom>
-			<input
-				id={ id }
-				className="rt-color"
-				type="color"
-				value={ value }
-				onChange={ ( e ) => onChange( e.target.value ) }
-			/>
+			<div className="rt-colorfield">
+				<input
+					className="rt-color"
+					type="color"
+					aria-label={ `${ label } : sélecteur` }
+					value={ value }
+					onChange={ ( e ) => onChange( e.target.value ) }
+				/>
+				<input
+					id={ id }
+					className="rt-hex"
+					type="text"
+					spellCheck={ false }
+					maxLength={ 7 }
+					value={ text }
+					aria-invalid={ ! toHex( text ) }
+					onChange={ ( e ) => {
+						setText( e.target.value );
+						const hex = toHex( e.target.value );
+						if ( hex ) {
+							onChange( hex );
+						}
+					} }
+					onBlur={ () => setText( value ) }
+				/>
+			</div>
 		</BaseControl>
 	);
 }
@@ -94,7 +121,6 @@ function RemindersField( { label, value, onChange } ) {
 
 export default function EventEditor( { id, onBack, onCreated, onSaved, embedded = false } ) {
 	const [ event, setEvent ] = useState( id ? null : structuredClone( defaults ) );
-	const [ pages, setPages ] = useState( [] );
 	const [ saving, setSaving ] = useState( false );
 	const [ dirty, setDirty ] = useState( false );
 	const [ notice, setNotice ] = useState( null );
@@ -107,12 +133,6 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [ id ] );
-
-	useEffect( () => {
-		listPages()
-			.then( setPages )
-			.catch( () => setPages( [] ) );
-	}, [] );
 
 	if ( ! event ) {
 		return (
@@ -182,22 +202,6 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 		}
 	};
 
-	const pageOptions = [
-		{ value: '0', label: '— Choisir une page —' },
-		...pages.map( ( p ) => {
-			let suffix = '';
-			if ( p.status === 'private' ) {
-				suffix = ' (privée)';
-			} else if ( p.status === 'draft' ) {
-				suffix = ' (brouillon)';
-			}
-			return {
-				value: String( p.id ),
-				label: decodeEntities( p.title.rendered || `Page n°${ p.id }` ) + suffix,
-			};
-		} ),
-	];
-
 	return (
 		<div className="rt-admin">
 			{ ! embedded && (
@@ -225,6 +229,15 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						onChange={ ( location ) => set( { location } ) }
 						__nextHasNoMarginBottom
 					/>
+					<TextControl
+						label="Lien du lieu (facultatif)"
+						type="url"
+						placeholder="https://maps.google.com/…"
+						help="Le nom du lieu devient cliquable sur la page de réservation (Google Maps, OpenStreetMap…)."
+						value={ s.location_url }
+						onChange={ ( location_url ) => setSettings( { location_url } ) } // eslint-disable-line camelcase
+						__nextHasNoMarginBottom
+					/>
 					<SelectControl
 						label="Statut"
 						value={ event.status }
@@ -233,14 +246,6 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 							label,
 						} ) ) }
 						onChange={ ( status ) => set( { status } ) }
-						__nextHasNoMarginBottom
-					/>
-					<SelectControl
-						label="Page de réservation"
-						help="La page du site où tu colles le shortcode. Une page privée convient pour tester."
-						value={ String( event.page_id ) }
-						options={ pageOptions }
-						onChange={ ( v ) => set( { page_id: Number( v ) } ) }
 						__nextHasNoMarginBottom
 					/>
 				</div>
@@ -256,14 +261,24 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						value={ event.color_secondary }
 						onChange={ ( color_secondary ) => set( { color_secondary } ) }
 					/>
-					<div className="rt-preview" aria-hidden="true">
+					<ColorField
+						label="Couleur du fond"
+						value={ s.color_bg }
+						onChange={ ( color_bg ) => setSettings( { color_bg } ) } // eslint-disable-line camelcase
+					/>
+					<ColorField
+						label="Couleur du texte"
+						value={ s.color_text }
+						onChange={ ( color_text ) => setSettings( { color_text } ) } // eslint-disable-line camelcase
+					/>
+					<div className="rt-preview" aria-hidden="true" style={ { background: s.color_bg, color: s.color_text } }>
 						<div style={ { color: event.color_primary } } className="rt-preview__h1">
 							{ event.name || 'Mon événement' }
 						</div>
 						<div style={ { color: event.color_secondary } } className="rt-preview__h2">
 							Toutes les tables
 						</div>
-						<div className="rt-preview__text">Le texte reste toujours en blanc.</div>
+						<div className="rt-preview__text">Le texte des tables, des filtres et des popups.</div>
 					</div>
 				</div>
 			</Section>
@@ -425,15 +440,6 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						) }
 					</>
 				) }
-			</Section>
-
-			<Section title="Shortcode et liens">
-				<LinksPanel
-					event={ event }
-					onRegenerate={ () =>
-						runAction( () => regenerateToken( event.id ), 'Nouveau lien MJ généré.' )
-					}
-				/>
 			</Section>
 
 			<div className="rt-savebar">

@@ -32,6 +32,12 @@ export default function SpacesEditor( { spaces, days, onChange } ) {
 			},
 		] );
 
+	/** Copie juste en dessous : même nombre de tables, même lieu, mêmes horaires. */
+	const duplicate = ( i ) => {
+		const copy = { ...structuredClone( spaces[ i ] ), id: 0, name: `${ spaces[ i ].name } (copie)` };
+		onChange( [ ...spaces.slice( 0, i + 1 ), copy, ...spaces.slice( i + 1 ) ] );
+	};
+
 	const remove = ( i ) => {
 		// eslint-disable-next-line no-alert
 		if ( window.confirm( `Supprimer l’espace « ${ spaces[ i ].name } » ?` ) ) {
@@ -89,6 +95,9 @@ export default function SpacesEditor( { spaces, days, onChange } ) {
 								disabled={ i === spaces.length - 1 }
 								onClick={ () => move( i, 1 ) }
 							/>
+							<Button size="small" variant="tertiary" onClick={ () => duplicate( i ) }>
+								Dupliquer
+							</Button>
 							<Button
 								size="small"
 								isDestructive

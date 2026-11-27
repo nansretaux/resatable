@@ -146,6 +146,117 @@ class Placement {
 		);
 	}
 
+	/** « 2026-12-05 14:30:00 » → « 14h30 », « 14:00 » → « 14h ». */
+	public static function hour( string $datetime ): string {
+		$h = (int) substr( $datetime, 11, 2 );
+		$m = substr( $datetime, 14, 2 );
+		return $h . 'h' . ( '00' === $m ? '' : $m );
+	}
+
+	/**
+	 * Pourquoi il n'y a pas de place : un résumé et le détail par espace (ou pour l'emplacement choisi à la main).
+	 *
+	 * @param array|null $only [space_id, spot] : emplacement choisi par les orgas.
+	 * @return array{0: string, 1: string[]}
+	 */
+	public static function explain( array $event, string $start, int $duration, int $exclude_game = 0, ?array $only = null ): array {
+		$window = Schedule::window_for( $event['days'], $start );
+		$end    = Schedule::add_minutes( $start, $duration );
+		if ( ! $window || $start < $window['start'] ) {
+			return [ 'L’événement est fermé à cette heure-là.', [] ];
+		}
+		if ( $end > $window['end'] ) {
+			$last = end( $event['days'] );
+			return [
+				sprintf(
+					$last && $last['date'] === $window['date'] ? 'La table finirait à %s, après la fin de l’événement (%s).' : 'La table finirait à %s, après la fermeture (%s).',
+					self::hour( $end ),
+					self::hour( $window['end'] )
+				),
+				[],
+			];
+		}
+
+		$gap     = (int) $event['settings']['gap_minutes'];
+		$details = [];
+		foreach ( Spaces::for_event( (int) $event['id'] ) as $space ) {
+			if ( $only && (int) $only[0] !== (int) $space['id'] ) {
+				continue;
+			}
+			$open = self::space_window( $space, $window );
+			if ( ! $open ) {
+				$details[] = sprintf( '%s est fermé ce jour-là.', $space['name'] );
+				continue;
+			}
+			if ( $start < $open['start'] || $end > $open['end'] ) {
+				$details[] = sprintf( '%s n’est ouvert que de %s à %s.', $space['name'], self::hour( $open['start'] ), self::hour( $open['end'] ) );
+				continue;
+			}
+			if ( $only && ( $only[1] < 1 || $only[1] > $space['spot_count'] ) ) {
+				$details[] = sprintf( '%s n’a pas de table n°%d.', $space['name'], $only[1] );
+				continue;
+			}
+			$blockers = self::blockers( (int) $space['id'], $start, $end, $gap, $exclude_game );
+			if ( $only ) {
+				$blockers = array_values( array_filter( $blockers, fn( $b ) => (int) $b->spot === (int) $only[1] ) );
+			}
+			if ( ! $blockers ) {
+				continue;
+			}
+			$texts    = [];
+			$gap_only = false;
+			foreach ( $blockers as $b ) {
+				$b_end = Schedule::add_minutes( $b->starts_at, (int) $b->duration_min );
+				if ( $b->starts_at < $end && $b_end > $start ) {
+					$texts[] = sprintf( '« %s » (%s–%s)', $b->title, self::hour( $b->starts_at ), self::hour( $b_end ) );
+				} else {
+					$gap_only = true;
+					$texts[]  = $b_end <= $start
+						? sprintf( '« %s » (finit à %s)', $b->title, self::hour( $b_end ) )
+						: sprintf( '« %s » (commence à %s)', $b->title, self::hour( $b->starts_at ) );
+				}
+			}
+			$texts = array_values( array_unique( $texts ) );
+			$more  = count( $texts ) > 3 ? sprintf( ' et %d autres', count( $texts ) - 3 ) : '';
+			$list  = implode( ', ', array_slice( $texts, 0, 3 ) ) . $more;
+			$line  = $only
+				? sprintf( 'La table n°%d de %s est prise par %s.', $only[1], $space['name'], $list )
+				: sprintf( '%s : toutes les tables sont prises, par %s.', $space['name'], $list );
+			if ( $gap_only ) {
+				$line .= sprintf( ' Il faut %d min entre deux tables au même emplacement.', $gap );
+			}
+			$details[] = $line;
+		}
+
+		$summary = $only
+			? 'Cet emplacement n’est pas libre sur ce créneau.'
+			: sprintf( 'Il n’y a plus de place libre de %s à %s.', self::hour( $start ), self::hour( $end ) );
+		return [ $summary, $details ];
+	}
+
+	/**
+	 * Tables qui occupent un emplacement de l'espace sur [start, end), délai compris.
+	 */
+	private static function blockers( int $space_id, string $start, string $end, int $gap, int $exclude_game ): array {
+		global $wpdb;
+		$games = Events::table( 'games' );
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT spot, title, starts_at, duration_min FROM {$games}
+				WHERE space_id = %d AND status = 'active' AND id <> %d
+					AND starts_at < %s
+					AND DATE_ADD( starts_at, INTERVAL duration_min + %d MINUTE ) > %s
+				ORDER BY spot, starts_at",
+				$space_id,
+				$exclude_game,
+				Schedule::add_minutes( $end, $gap ),
+				$gap,
+				$start
+			)
+		);
+		return $rows ? $rows : [];
+	}
+
 	/**
 	 * La personne joue ou mène déjà une autre table sur ce créneau ?
 	 *

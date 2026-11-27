@@ -8,9 +8,33 @@ import {
 	TextareaControl,
 } from '@wordpress/components';
 import { addPlayer, cancelGame, errorMessages, removePlayer, saveGame } from '../api';
-import { addMinutes, dayShort, duration as fmtDuration, eventDayOf, hour, startTimes } from './time';
+import { addMinutes, dayShort, duration as fmtDuration, eventDayOf, hour, startTimes, windowOf } from './time';
 
 const NEW = 'new';
+
+/** Heure de fin, en rouge si elle dépasse la fermeture du jour ou la fin de l'événement. */
+function EndHint( { startsAt, minutes, days } ) {
+	if ( ! startsAt ) {
+		return null;
+	}
+	const end = addMinutes( startsAt, minutes );
+	const date = eventDayOf( startsAt, days );
+	const day = days.find( ( d ) => d.date === date );
+	const close = day ? windowOf( day.date, day.start, day.end ).end : null;
+	if ( close && end > close ) {
+		const last = days[ days.length - 1 ].date === date;
+		return (
+			<p className="rt-hint rt-hint--bad" role="alert">
+				Fin : { hour( end ) }, après { last ? 'la fin de l’événement' : 'la fermeture' } ({ hour( close ) }). Choisis un horaire plus tôt ou une durée plus courte.
+			</p>
+		);
+	}
+	return (
+		<p className="rt-hint">
+			Fin : { hour( end ) }. Les horaires d’ouverture des espaces et le délai entre tables sont toujours respectés.
+		</p>
+	);
+}
 
 function range( from, to, step = 1 ) {
 	const out = [];
@@ -89,6 +113,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 	} );
 	const [ errors, setErrors ] = useState( [] );
 	const [ alternatives, setAlternatives ] = useState( [] );
+	const [ details, setDetails ] = useState( [] );
 	const [ busy, setBusy ] = useState( false );
 	const [ newPlayer, setNewPlayer ] = useState( {} );
 
@@ -117,6 +142,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 		} catch ( e ) {
 			setErrors( errorMessages( e ) );
 			setAlternatives( e.code === 'no_slot' ? e.data?.alternatives || [] : [] );
+			setDetails( e.code === 'no_slot' ? e.data?.details || [] : [] );
 			return null;
 		} finally {
 			setBusy( false );
@@ -220,9 +246,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 				/>
 				<SelectControl label="Emplacement" value={ v.place } options={ placeOptions } onChange={ ( place ) => set( { place } ) } __nextHasNoMarginBottom />
 			</div>
-			<p className="rt-hint">
-				Fin : { hour( addMinutes( v.starts_at, Number( v.duration ) ) ) }. Les horaires d’ouverture des espaces et le délai entre tables sont toujours respectés.
-			</p>
+			<EndHint startsAt={ v.starts_at } minutes={ Number( v.duration ) } days={ event.days } />
 
 			<Chips label="Thèmes" items={ catalog.themes } value={ v.themes } onChange={ ( themes ) => set( { themes } ) } />
 			<Chips label="Triggers warnings" items={ catalog.triggers } value={ v.triggers } onChange={ ( triggers ) => set( { triggers } ) } />
@@ -232,6 +256,13 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 			{ errors.length > 0 && (
 				<Notice status="error" isDismissible={ false }>
 					{ errors.join( ' ' ) }
+					{ details.length > 0 && (
+						<ul className="rt-reasons">
+							{ details.map( ( d ) => (
+								<li key={ d }>{ d }</li>
+							) ) }
+						</ul>
+					) }
 					{ alternatives.length > 0 && (
 						<div className="rt-alts-admin">
 							Possible :{ ' ' }

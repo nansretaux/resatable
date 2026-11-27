@@ -6,14 +6,16 @@ Plugin WordPress de réservation de tables de jeu de rôle pour les festivals et
 - **Les MJ** proposent leurs tables. Le placement est automatique.
 - **Les joueureuses** filtrent les tables, les mettent en favori et s'y inscrivent, avant l'événement comme sur place.
 
-Le plugin est en français, en écriture inclusive, avec un thème sombre. Toute la partie publique tient sur une seule page.
+Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, titres) se choisissent pour chaque événement, sombre par défaut. Toute la partie publique tient sur une seule page.
 
 ## Fonctionnalités
 
 **Pour les orgas (administration WordPress, menu « RésaTable »)**
 
 - Événement sur un ou plusieurs jours, avec ses horaires. Un jour peut finir après minuit.
-- Espaces de jeu avec leur nombre de tables. Chaque espace peut avoir ses propres horaires.
+- Lieu, avec un lien facultatif (Google Maps par exemple), et couleurs de la page : fond, texte, titres principaux et secondaires.
+- Espaces de jeu avec leur nombre de tables. Chaque espace peut avoir ses propres horaires, et se duplique en un clic.
+- Un événement se duplique aussi, pour préparer l'édition suivante : jours, espaces et options sont repris, sans les tables ni les personnes.
 - Préréglages des tables : durée maximale, nombre de joueureuses minimum et maximum.
 - Options :
   - placement automatique, réparti ou non entre les espaces ;
@@ -22,16 +24,17 @@ Le plugin est en français, en écriture inclusive, avec un thème sombre. Toute
   - plafond de remplissage en ligne (25 à 75 % des places), pour garder des places pour le jour J. Ce plafond se lève à la main, à l'ouverture de l'événement ou au début de chaque journée.
 - Tableau de bord :
   - grille d'occupation ;
-  - liste des tables, des MJ et des joueureuses ;
+  - liste des tables, des MJ et des joueureuses, triables par colonne ;
   - création et modification de tables pour n'importe qui ;
-  - inscription et désinscription de joueureuses ;
+  - inscription et désinscription de joueureuses, suppression d'une personne ;
   - journal des actions.
 - Page « Aide / FAQ » modifiable : explications des triggers warnings (TW) et des outils de sécurité émotionnelle, questions fréquentes, formulaire de contact. Les listes de TW, d'outils de sécurité et de thèmes y sont aussi modifiables.
 
 **Pour les MJ (lien MJ secret)**
 
 - Créer une table : titre, univers, description, thèmes, TW, outils de sécurité, horaire, durée, nombre de places. La table est placée automatiquement.
-- Si le créneau est plein, RésaTable propose des solutions de rechange : d'autres horaires, ou une durée plus courte, réduite de 20 % au maximum.
+- L'heure de fin s'affiche en direct, en rouge si elle dépasse la fermeture.
+- Si le créneau est plein, RésaTable explique pourquoi (espace fermé, tables prises et par qui, délai entre deux tables) et propose des solutions de rechange : d'autres horaires, ou une durée plus courte, réduite de 20 % au maximum.
 - Modifier ou annuler sa table, et voir la liste de ses inscrit·es.
 
 **Pour les joueureuses (lien public)**
@@ -63,11 +66,15 @@ Le plugin est en français, en écriture inclusive, avec un thème sombre. Toute
    - les espaces de jeu ;
    - les préréglages des tables ;
    - les options, dont le **mail de contact des orgas**, qui reçoit les messages du formulaire d'aide.
-2. **Créer une page WordPress** (par exemple « Réservation ») et y coller le shortcode affiché dans « Shortcode et liens », par exemple `[resatable event="mimic-fest-2027"]`.
-3. Revenir dans l'événement, choisir cette page dans « Général », puis enregistrer. Les liens apparaissent dans « Shortcode et liens » :
+2. Ouvrir l'onglet **Liens & Shortcodes** de l'événement, puis :
+   - soit cliquer sur **Créer la page de réservation** : la page est créée en brouillon, avec le shortcode, et il n'y a plus qu'à la publier ;
+   - soit coller le shortcode (par exemple `[resatable event="mimic-fest-2027"]`) dans la page de son choix. RésaTable la retrouve tout seul.
+3. Une fois la page trouvée, les liens apparaissent dans **Liens & Shortcodes** :
    - **Lien MJ** : à ne donner qu'aux MJ. On peut en générer un nouveau à tout moment, l'ancien cesse alors de fonctionner.
    - **Lien joueureuses** : c'est simplement l'adresse de la page.
    - **Texte pour la billetterie** : prêt à coller dans HelloAsso (voir plus bas).
+
+   Un second shortcode, `[resatable event="mimic-fest-2027" affichage="liste"]`, affiche seulement les tables et les filtres, sans inscription ni clic. Il sert à donner un aperçu du programme ailleurs sur le site.
 4. Faire avancer le **statut** de l'événement :
 
    | Statut | Qui voit quoi |
@@ -89,7 +96,7 @@ C'est simple, mais ce n'est pas sécurisé : quelqu'un qui connaît un pseudo pe
 
 RésaTable ne se connecte pas à la billetterie et ne compte pas les billets. Le principe :
 
-1. Copier le **texte pour la billetterie** proposé dans « Shortcode et liens ». Il contient le lien joueureuses.
+1. Copier le **texte pour la billetterie** proposé dans « Liens & Shortcodes ». Il contient le lien joueureuses.
 2. Le coller dans le message que reçoivent les acheteur·ses après leur commande. Selon les options de votre formulaire HelloAsso, ce peut être le message de confirmation ou un champ d'informations complémentaires.
 3. Les acheteur·ses transmettent le lien aux personnes pour qui ils ou elles ont pris des billets. Chaque personne s'inscrit avec son propre pseudo.
 4. Les billets sont contrôlés à l'entrée, le jour J.
@@ -140,8 +147,8 @@ Pour tester RésaTable sur le vrai site sans que le public le voie :
 
 1. **Sauvegarder le site** avant d'installer, par exemple avec UpdraftPlus.
 2. Installer et activer le plugin, puis créer l'événement en statut **Brouillon**.
-3. Créer la page avec le shortcode, **Visibilité : Protégée par mot de passe**. Ne pas l'ajouter au menu.
-4. Choisir cette page dans l'événement, puis passer le statut à « Ouvert aux MJ » ou « Ouvert » pour les testeur·ses.
+3. Créer la page avec le shortcode (bouton « Créer la page de réservation »), puis la publier avec **Visibilité : Protégée par mot de passe**. Ne pas l'ajouter au menu.
+4. Passer le statut de l'événement à « Ouvert aux MJ » ou « Ouvert » pour les testeur·ses.
 5. Donner aux testeur·ses le lien (joueureuses ou MJ) et le mot de passe de la page.
 
 Pour l'ouverture au public : enlever le mot de passe de la page, ajouter la page au menu, et générer un nouveau lien MJ si l'ancien a trop circulé pendant les tests.

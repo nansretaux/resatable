@@ -370,25 +370,24 @@ class Mailer {
 	}
 
 	/**
-	 * Envoie un mail à la charte de l'événement (fond sombre, texte blanc, couleurs des titres).
+	 * Envoie un mail sobre : fond sombre, titres et texte en blanc, bouton blanc.
+	 * Les couleurs de l'événement ne sont pas reprises : elles rendent mal selon les messageries.
 	 */
 	public static function send( array $event, string $to, string $subject, string $title, string $body_html, string $cta_url = '', string $cta_label = 'Voir la table' ): bool {
 		if ( '' === $to || ! is_email( $to ) || '' === People::public_email( $to ) || str_ends_with( $to, '.invalid' ) ) {
 			return false; // Personne sans mail (inscrite sur place) ou données supprimées.
 		}
 
-		$primary   = esc_attr( $event['color_primary'] );
-		$secondary = esc_attr( $event['color_secondary'] );
-		$button    = $cta_url
-			? '<p style="margin:24px 0"><a href="' . esc_url( $cta_url ) . '" style="display:inline-block;padding:12px 22px;border-radius:999px;background:' . $primary . ';color:#ffffff;text-decoration:none;font-weight:bold">' . esc_html( $cta_label ) . '</a></p>'
+		$button  = $cta_url
+			? '<p style="margin:24px 0"><a href="' . esc_url( $cta_url ) . '" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#ffffff;color:#121214;text-decoration:none;font-weight:bold">' . esc_html( $cta_label ) . '</a></p>'
 			: '';
-		$contact   = $event['settings']['contact_email'];
+		$contact = $event['settings']['contact_email'];
 
 		$html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"></head>'
 			. '<body style="margin:0;padding:0;background:#121214">'
 			. '<div style="max-width:560px;margin:0 auto;padding:28px 20px;font-family:Roboto,Helvetica,Arial,sans-serif;color:#ffffff;font-size:15px;line-height:1.55">'
-			. '<p style="margin:0 0 6px;color:' . $secondary . ';font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em">' . esc_html( $event['name'] ) . '</p>'
-			. '<h1 style="margin:0 0 18px;color:' . $primary . ';font-size:24px;line-height:1.25">' . esc_html( $title ) . '</h1>'
+			. '<p style="margin:0 0 6px;color:#b3b3b8;font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em">' . esc_html( $event['name'] ) . '</p>'
+			. '<h1 style="margin:0 0 18px;color:#ffffff;font-size:24px;line-height:1.25">' . esc_html( $title ) . '</h1>'
 			. '<div style="color:#ffffff">' . $body_html . '</div>'
 			. $button
 			. '<p style="margin-top:32px;padding-top:16px;border-top:1px solid #34343c;color:#b3b3b8;font-size:12px">'

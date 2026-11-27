@@ -1,6 +1,7 @@
 <?php
 /**
  * Shortcode [resatable event="slug"] : affiche la page publique de réservation (app React src/front).
+ * [resatable event="slug" affichage="liste"] : les tables et les filtres seulement, sans inscription.
  *
  * @package Resatable
  */
@@ -16,7 +17,14 @@ class Shortcode {
 	}
 
 	public static function render( $atts ): string {
-		$atts  = shortcode_atts( [ 'event' => '' ], $atts, 'resatable' );
+		$atts  = shortcode_atts(
+			[
+				'event'     => '',
+				'affichage' => '',
+			],
+			$atts,
+			'resatable'
+		);
 		$slug  = sanitize_title( $atts['event'] );
 		$event = $slug ? Events::get_by_slug( $slug ) : null;
 
@@ -28,11 +36,19 @@ class Shortcode {
 
 		self::enqueue();
 
+		$vars = [
+			'--rt-primary'   => $event['color_primary'],
+			'--rt-secondary' => $event['color_secondary'],
+			'--rt-bg'        => $event['settings']['color_bg'],
+			'--rt-text'      => $event['settings']['color_text'],
+		];
+		$style = implode( ';', array_map( fn( $k, $v ) => $k . ':' . $v, array_keys( $vars ), $vars ) );
+
 		return sprintf(
-			'<div class="rt-root" data-event="%1$s" style="--rt-primary:%2$s;--rt-secondary:%3$s"><noscript>La réservation des tables nécessite JavaScript.</noscript></div>',
+			'<div class="rt-root" data-event="%1$s" data-mode="%2$s" style="%3$s"><noscript>La réservation des tables nécessite JavaScript.</noscript></div>',
 			esc_attr( $event['slug'] ),
-			esc_attr( $event['color_primary'] ),
-			esc_attr( $event['color_secondary'] )
+			'liste' === $atts['affichage'] ? 'list' : 'full',
+			esc_attr( $style )
 		);
 	}
 

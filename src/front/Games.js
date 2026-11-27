@@ -47,21 +47,33 @@ export function GameMini( { game, days, onOpen, onEdit, onCancel } ) {
 	);
 }
 
+/**
+ * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
+ * et montre le début de la description à la place.
+ */
 export function GameCard( { game, days, catalog, favorite, booked, onOpen, onFavorite } ) {
+	const readOnly = ! onOpen;
 	const themes = game.themes
 		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
 		.slice( 0, 3 );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-		<article className={ `rt-card${ game.ended ? ' is-ended' : '' }` } onClick={ () => onOpen( game.id ) }>
+		<article
+			className={ `rt-card${ game.ended ? ' is-ended' : '' }${ readOnly ? ' rt-card--static' : '' }` }
+			onClick={ readOnly ? undefined : () => onOpen( game.id ) }
+		>
 			<div className="rt-card__top">
 				<h3 className="rt-card__title">
-					<button type="button" className="rt-card__link" onClick={ () => onOpen( game.id ) }>
-						{ game.title }
-					</button>
+					{ readOnly ? (
+						game.title
+					) : (
+						<button type="button" className="rt-card__link" onClick={ () => onOpen( game.id ) }>
+							{ game.title }
+						</button>
+					) }
 				</h3>
-				<Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } />
+				{ ! readOnly && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
 			</div>
 			<p className="rt-card__sub">
 				{ game.universe && <span>{ game.universe }</span> }
@@ -70,6 +82,7 @@ export function GameCard( { game, days, catalog, favorite, booked, onOpen, onFav
 			<p className="rt-card__when">
 				{ when( game, days ) } · { duration( game.duration ) }
 			</p>
+			{ readOnly && game.description && <p className="rt-card__desc">{ game.description }</p> }
 			{ themes.length > 0 && (
 				<ul className="rt-tags">
 					{ themes.map( ( t ) => (

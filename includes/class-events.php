@@ -26,9 +26,9 @@ class Events {
 
 	public static function default_settings(): array {
 		return [
-			'max_duration'      => 240,
-			'players_min'       => 3,
-			'players_max'       => 5,
+			'max_duration'      => 480,
+			'players_min'       => 1,
+			'players_max'       => 20,
 			'spread_spaces'     => true,
 			'gap_minutes'       => 15,
 			'reminders_gm'      => [ '24h' ],
@@ -37,6 +37,9 @@ class Events {
 			'cap_release'       => 'event_start',
 			'contact_email'     => '',
 			'retention_days'    => 30,
+			'location_url'      => '',
+			'color_bg'          => '#121214',
+			'color_text'        => '#ffffff',
 		];
 	}
 
@@ -108,8 +111,8 @@ class Events {
 	}
 
 	private static function hydrate( object $row ): array {
-		$page_url = $row->page_id ? get_permalink( (int) $row->page_id ) : '';
-		$page     = $row->page_id ? get_post( (int) $row->page_id ) : null;
+		$page     = self::page_for( $row );
+		$page_url = $page ? get_permalink( $page ) : '';
 
 		return [
 			'id'                 => (int) $row->id,
@@ -120,12 +123,19 @@ class Events {
 			'color_primary'      => $row->color_primary,
 			'color_secondary'    => $row->color_secondary,
 			'settings'           => array_merge( self::default_settings(), json_decode( $row->settings, true ) ?: [] ),
-			'page_id'            => (int) $row->page_id,
-			'page_has_shortcode' => $page ? has_shortcode( $page->post_content, 'resatable' ) : false,
+			'page_id'            => $page ? (int) $page->ID : 0,
+			'page'               => $page ? [
+				'id'       => (int) $page->ID,
+				'title'    => get_the_title( $page ),
+				'status'   => $page->post_status,
+				'password' => '' !== $page->post_password,
+				'edit_url' => (string) get_edit_post_link( $page->ID, 'raw' ),
+			] : null,
 			'status'             => $row->status,
 			'cap_released'       => (bool) $row->cap_released,
 			'purged_at'          => $row->purged_at ?? null,
 			'shortcode'          => '[resatable event="' . $row->slug . '"]',
+			'shortcode_list'     => '[resatable event="' . $row->slug . '" affichage="liste"]',
 			'links'              => $page_url ? [
 				'players' => $page_url,
 				'gm'      => add_query_arg( 'mj', $row->gm_token, $page_url ),
@@ -170,7 +180,6 @@ class Events {
 			'color_primary'   => $event['color_primary'],
 			'color_secondary' => $event['color_secondary'],
 			'settings'        => wp_json_encode( $event['settings'] ),
-			'page_id'         => $event['page_id'],
 			'status'          => $event['status'],
 			'updated_at'      => $now,
 		];
@@ -214,6 +223,109 @@ class Events {
 			$wpdb->delete( self::table( $t ), [ 'event_id' => $id ] );
 		}
 		return (bool) $wpdb->delete( self::table( 'events' ), [ 'id' => $id ] );
+	}
+
+	/**
+	 * Copie d'un événement : jours, espaces, préréglages et options, sans tables ni personnes. La copie est en brouillon.
+	 *
+	 * @return array|WP_Error|null
+	 */
+	public static function duplicate( int $id ) {
+		$event = self::get( $id );
+		if ( ! $event ) {
+			return null;
+		}
+		$copy           = $event;
+		$copy['name']   = mb_substr( $event['name'] . ' (copie)', 0, 190 );
+		$copy['slug']   = '';
+		$copy['status'] = 'draft';
+		$copy['spaces'] = array_map( fn( $s ) => array_merge( $s, [ 'id' => 0 ] ), $event['spaces'] );
+		$saved          = self::save( $copy );
+		if ( ! is_wp_error( $saved ) ) {
+			Log::add( (int) $saved['id'], Log::orga(), 'event_duplicated', $id, [ 'from' => $event['name'] ] );
+		}
+		return $saved;
+	}
+
+	/**
+	 * Crée la page de réservation (en brouillon) avec le shortcode de l'événement.
+	 *
+	 * @return array|WP_Error|null
+	 */
+	public static function create_page( int $id ) {
+		$event = self::get( $id );
+		if ( ! $event ) {
+			return null;
+		}
+		if ( $event['page'] ) {
+			return new WP_Error( 'page_exists', 'La page de réservation existe déjà.', [ 'status' => 409 ] );
+		}
+		$page_id = wp_insert_post(
+			[
+				'post_type'    => 'page',
+				'post_status'  => 'draft',
+				'post_title'   => 'Réservation – ' . $event['name'],
+				'post_content' => '<!-- wp:shortcode -->' . $event['shortcode'] . '<!-- /wp:shortcode -->',
+			],
+			true
+		);
+		if ( is_wp_error( $page_id ) ) {
+			return new WP_Error( 'page_failed', 'Impossible de créer la page.', [ 'status' => 500 ] );
+		}
+		global $wpdb;
+		$wpdb->update( self::table( 'events' ), [ 'page_id' => $page_id ], [ 'id' => $id ] );
+		return self::get( $id );
+	}
+
+	/**
+	 * Page du site qui affiche la réservation de l'événement (shortcode complet, pas la liste seule).
+	 * Retrouvée automatiquement, puis mémorisée.
+	 */
+	private static function page_for( object $row ): ?\WP_Post {
+		$page = $row->page_id ? get_post( (int) $row->page_id ) : null;
+		if ( $page && 'trash' !== $page->post_status && 'full' === self::shortcode_mode( $page->post_content, $row->slug ) ) {
+			return $page;
+		}
+		global $wpdb;
+		$found = 0;
+		$rows  = $wpdb->get_results(
+			"SELECT ID, post_content FROM {$wpdb->posts}
+			WHERE post_type = 'page' AND post_status IN ( 'publish', 'private', 'draft', 'pending', 'future' )
+				AND post_content LIKE '%[resatable%'
+			ORDER BY post_status = 'publish' DESC, ID"
+		);
+		foreach ( $rows ? $rows : [] as $candidate ) {
+			if ( 'full' === self::shortcode_mode( $candidate->post_content, $row->slug ) ) {
+				$found = (int) $candidate->ID;
+				break;
+			}
+		}
+		if ( $found !== (int) $row->page_id ) {
+			$wpdb->update( self::table( 'events' ), [ 'page_id' => $found ], [ 'id' => $row->id ] );
+		}
+		return $found ? get_post( $found ) : null;
+	}
+
+	/**
+	 * Le contenu contient-il le shortcode de cet événement ? 'full' (réservation), 'list' (liste seule) ou null.
+	 */
+	public static function shortcode_mode( string $content, string $slug ): ?string {
+		if ( false === strpos( $content, '[resatable' ) ) {
+			return null;
+		}
+		$mode = null;
+		preg_match_all( '/' . get_shortcode_regex( [ 'resatable' ] ) . '/', $content, $matches, PREG_SET_ORDER );
+		foreach ( $matches as $m ) {
+			$atts = shortcode_parse_atts( $m[3] );
+			if ( ! is_array( $atts ) || sanitize_title( (string) ( $atts['event'] ?? '' ) ) !== $slug ) {
+				continue;
+			}
+			if ( 'liste' !== ( $atts['affichage'] ?? '' ) ) {
+				return 'full';
+			}
+			$mode = 'list';
+		}
+		return $mode;
 	}
 
 	public static function regenerate_token( int $id ): ?array {
@@ -278,11 +390,6 @@ class Events {
 		$settings = self::sanitize_settings( (array) ( $data['settings'] ?? [] ), $errors );
 		$spaces   = Spaces::sanitize( (array) ( $data['spaces'] ?? [] ), $days, $errors );
 
-		$page_id = absint( $data['page_id'] ?? 0 );
-		if ( $page_id && 'page' !== get_post_type( $page_id ) ) {
-			$page_id = 0;
-		}
-
 		$status = (string) ( $data['status'] ?? 'draft' );
 
 		if ( $errors ) {
@@ -303,10 +410,9 @@ class Events {
 			'slug'            => self::unique_slug( $slug ? $slug : sanitize_title( $name ), $id ),
 			'location'        => mb_substr( sanitize_text_field( (string) ( $data['location'] ?? '' ) ), 0, 255 ),
 			'days'            => $days,
-			'color_primary'   => sanitize_hex_color( (string) ( $data['color_primary'] ?? '' ) ) ?: '#e94560',
-			'color_secondary' => sanitize_hex_color( (string) ( $data['color_secondary'] ?? '' ) ) ?: '#f5a623',
+			'color_primary'   => self::hex( (string) ( $data['color_primary'] ?? '' ) ) ?: '#e94560',
+			'color_secondary' => self::hex( (string) ( $data['color_secondary'] ?? '' ) ) ?: '#f5a623',
 			'settings'        => $settings,
-			'page_id'         => $page_id,
 			'status'          => in_array( $status, self::STATUSES, true ) ? $status : 'draft',
 		];
 
@@ -370,7 +476,38 @@ class Events {
 			'cap_release'       => in_array( $release, self::RELEASES, true ) ? $release : $d['cap_release'],
 			'contact_email'     => is_email( (string) ( $s['contact_email'] ?? '' ) ) ? sanitize_email( $s['contact_email'] ) : '',
 			'retention_days'    => max( 1, min( 365, (int) ( $s['retention_days'] ?? $d['retention_days'] ) ) ),
+			'location_url'      => self::sanitize_url( (string) ( $s['location_url'] ?? '' ), $errors ),
+			'color_bg'          => self::hex( (string) ( $s['color_bg'] ?? '' ) ) ?: $d['color_bg'],
+			'color_text'        => self::hex( (string) ( $s['color_text'] ?? '' ) ) ?: $d['color_text'],
 		];
+	}
+
+	/** Couleur au format #rrggbb (« #FA3 » → « #ffaa33 »), ou chaîne vide si invalide. */
+	private static function hex( string $color ): string {
+		$color = sanitize_hex_color( trim( $color ) );
+		if ( ! $color ) {
+			return '';
+		}
+		if ( 4 === strlen( $color ) ) {
+			$color = '#' . $color[1] . $color[1] . $color[2] . $color[2] . $color[3] . $color[3];
+		}
+		return strtolower( $color );
+	}
+
+	private static function sanitize_url( string $url, array &$errors ): string {
+		$url = trim( $url );
+		if ( '' === $url ) {
+			return '';
+		}
+		if ( ! preg_match( '#^https?://#i', $url ) ) {
+			$url = 'https://' . $url;
+		}
+		$clean = esc_url_raw( $url, [ 'http', 'https' ] );
+		if ( '' === $clean || ! wp_http_validate_url( $clean ) ) {
+			$errors[] = 'Le lien du lieu ne semble pas valide (exemple : https://maps.google.com/…).';
+			return '';
+		}
+		return mb_substr( $clean, 0, 500 );
 	}
 
 	private static function unique_slug( string $slug, ?int $id ): string {

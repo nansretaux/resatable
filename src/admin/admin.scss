@@ -97,6 +97,28 @@
 		cursor: pointer;
 	}
 
+	.rt-colorfield {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.rt-hex {
+		width: 92px;
+		min-height: 36px;
+		font-family: ui-monospace, Menlo, Consolas, monospace;
+		text-transform: lowercase;
+
+		&[aria-invalid="true"] {
+			border-color: #d63638;
+		}
+	}
+
+	.rt-preview__h2 {
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
 	.rt-preview {
 		flex: 1;
 		min-width: 220px;
@@ -186,6 +208,53 @@
 	.rt-tabs .components-tab-panel__tabs {
 		margin-bottom: 16px;
 		border-bottom: 1px solid #dcdcde;
+	}
+
+	.rt-sortable button {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.rt-sort {
+		color: #a7aaad;
+		font-size: 11px;
+
+		&.is-active {
+			color: #2271b1;
+		}
+	}
+
+	.rt-hint--bad {
+		color: #d63638;
+		font-weight: 600;
+	}
+
+	.rt-reasons {
+		margin: 6px 0;
+		padding-left: 18px;
+		list-style: disc;
+	}
+
+	.rt-links h2 {
+		margin: 24px 0 12px;
+		font-size: 15px;
+
+		&:first-child {
+			margin-top: 0;
+		}
+	}
+
+	.rt-page-status,
+	.rt-page-notice {
+		margin: 0 0 16px;
 	}
 
 	.rt-toolbar {

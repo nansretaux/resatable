@@ -26,6 +26,35 @@ function startTimes( day ) {
 	return out;
 }
 
+/** Heure de fermeture d'une journée (le lendemain si elle finit après minuit). */
+function dayEnd( day ) {
+	const end = parseLocal( `${ day.date } ${ day.end }` );
+	if ( day.end <= day.start ) {
+		end.setDate( end.getDate() + 1 );
+	}
+	return end;
+}
+
+/** Fin de la table, en rouge si elle dépasse la fermeture du jour ou la fin de l'événement. */
+function EndHint( { values, day, event } ) {
+	if ( ! values.starts_at ) {
+		return null;
+	}
+	const end = new Date( parseLocal( values.starts_at ).getTime() + Number( values.duration ) * 60000 );
+	const close = dayEnd( day );
+	const endLabel = hour( toLocal( end ) );
+	if ( end <= close ) {
+		return <p className="rt-muted rt-small rt-endhint">Ta table finira à { endLabel }.</p>;
+	}
+	const last = event.days[ event.days.length - 1 ];
+	return (
+		<p className="rt-small rt-endhint rt-endhint--bad" role="alert">
+			Ta table finirait à { endLabel }, après { last.date === day.date ? 'la fin de l’événement' : 'la fermeture' } (
+			{ hour( toLocal( close ) ) }). Choisis un horaire plus tôt ou une durée plus courte.
+		</p>
+	);
+}
+
 function range( from, to, step = 1 ) {
 	const out = [];
 	for ( let i = from; i <= to; i += step ) {
@@ -96,8 +125,9 @@ function initialValues( game, event ) {
 		triggers: [],
 		safety_tools: [],
 		duration: Math.min( 240, event.max_duration ),
-		players_min: event.players_min,
-		players_max: event.players_max,
+		// Valeurs de départ raisonnables (3 à 5), dans les limites fixées par les orgas.
+		players_min: Math.min( Math.max( 3, event.players_min ), event.players_max ),
+		players_max: Math.min( Math.max( 5, event.players_min ), event.players_max ),
 		day: first.date,
 		starts_at: preferred?.value || '',
 	};
@@ -115,6 +145,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 	const [ errors, setErrors ] = useState( [] );
 	const [ alternatives, setAlternatives ] = useState( [] );
 	const [ noSlotMessage, setNoSlotMessage ] = useState( '' );
+	const [ noSlotDetails, setNoSlotDetails ] = useState( [] );
 	const [ saved, setSaved ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
 
@@ -166,6 +197,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 		} catch ( e ) {
 			if ( e.code === 'no_slot' ) {
 				setNoSlotMessage( e.message );
+				setNoSlotDetails( e.data?.details || [] );
 				setAlternatives( e.data?.alternatives || [] );
 				setView( 'alternatives' );
 			} else {
@@ -228,6 +260,13 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 		return (
 			<Modal title="Pas de place à cet horaire" onClose={ onClose }>
 				<p>{ noSlotMessage }</p>
+				{ noSlotDetails.length > 0 && (
+					<ul className="rt-reasons">
+						{ noSlotDetails.map( ( d ) => (
+							<li key={ d }>{ d }</li>
+						) ) }
+					</ul>
+				) }
 				{ alternatives.length > 0 ? (
 					<>
 						<p className="rt-muted">Voici ce qui est possible :</p>
@@ -392,6 +431,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 				</div>
+				<EndHint values={ values } day={ day } event={ event } />
 
 				<TagPicker label="Thèmes" items={ catalog.themes } value={ values.themes } onChange={ ( themes ) => set( { themes } ) } />
 				<TagPicker

@@ -1,5 +1,6 @@
 import { useState } from '@wordpress/element';
-import { Button, Notice, TextControl, TextareaControl } from '@wordpress/components';
+import { Button, ExternalLink, Notice, TextControl, TextareaControl } from '@wordpress/components';
+import { decodeEntities } from '@wordpress/html-entities';
 
 /**
  * Texte prêt à coller dans le message de confirmation de la billetterie (HelloAsso ou autre).
@@ -50,11 +51,49 @@ function CopyField( { label, value, help, multiline = false } ) {
 	);
 }
 
-export default function LinksPanel( { event, onRegenerate } ) {
-	if ( ! event.id ) {
-		return <p>Enregistre l’événement pour obtenir le shortcode et les liens.</p>;
-	}
+const PAGE_STATUS = {
+	publish: 'publiée',
+	draft: 'brouillon',
+	pending: 'en attente de relecture',
+	private: 'privée',
+	future: 'programmée',
+};
 
+function PageStatus( { page, onCreatePage, busy } ) {
+	if ( ! page ) {
+		return (
+			<Notice status="warning" isDismissible={ false } className="rt-page-notice">
+				<p>
+					Aucune page du site ne contient encore le shortcode de réservation. Colle-le dans la page de
+					ton choix (RésaTable la retrouvera tout seul), ou crée-la ici.
+				</p>
+				<Button variant="primary" isBusy={ busy } disabled={ busy } onClick={ onCreatePage }>
+					Créer la page de réservation
+				</Button>
+			</Notice>
+		);
+	}
+	const status = page.password ? 'protégée par mot de passe' : PAGE_STATUS[ page.status ] || page.status;
+	return (
+		<div className="rt-page-status">
+			<p>
+				Page de réservation : <strong>{ decodeEntities( page.title ) || `Page n°${ page.id }` }</strong> ({ status }){ ' ' }
+				{ page.edit_url && <ExternalLink href={ page.edit_url }>Modifier la page</ExternalLink> }
+			</p>
+			{ page.status === 'draft' && (
+				<Notice status="warning" isDismissible={ false }>
+					La page est en brouillon : publie-la (tu peux la protéger par un mot de passe pour tester) pour
+					que les liens fonctionnent.
+				</Notice>
+			) }
+		</div>
+	);
+}
+
+/**
+ * Onglet « Liens & Shortcodes » d'un événement enregistré.
+ */
+export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = false } ) {
 	const confirmRegenerate = () => {
 		// eslint-disable-next-line no-alert
 		const ok = window.confirm(
@@ -66,38 +105,27 @@ export default function LinksPanel( { event, onRegenerate } ) {
 	};
 
 	return (
-		<>
+		<div className="rt-links">
+			<h2>Shortcodes</h2>
 			<CopyField
-				label="Shortcode à coller dans la page de réservation"
+				label="Page de réservation"
 				value={ event.shortcode }
+				help="À coller dans une page du site : c’est la page où l’on s’identifie, crée sa table et s’inscrit."
 			/>
-
-			{ ! event.links && (
-				<Notice status="warning" isDismissible={ false }>
-					Choisis la page de réservation (section « Général ») puis
-					enregistre pour obtenir les liens.
-				</Notice>
-			) }
-
-			{ event.links && ! event.page_has_shortcode && (
-				<Notice status="warning" isDismissible={ false }>
-					La page choisie ne contient pas encore le shortcode : colle-le
-					dans la page pour que les liens fonctionnent.
-				</Notice>
-			) }
+			<CopyField
+				label="Liste des tables seule"
+				value={ event.shortcode_list }
+				help="Affiche les tables et les filtres, sans inscription ni clic : pour donner un aperçu (page d’accueil, page du programme…)."
+			/>
+			<PageStatus page={ event.page } onCreatePage={ onCreatePage } busy={ busy } />
 
 			{ event.links && (
 				<>
+					<h2>Liens</h2>
 					<CopyField
 						label="Lien joueureuses"
 						value={ event.links.players }
 						help="À partager sur vos réseaux, votre site, votre newsletter…"
-					/>
-					<CopyField
-						label="Texte pour la billetterie (HelloAsso)"
-						value={ ticketingText( event ) }
-						help="À coller dans le message envoyé après la commande : chaque acheteur·se reçoit ainsi le lien d’inscription. Il n’y a pas de vérification de billet en ligne, le contrôle se fait à l’entrée."
-						multiline
 					/>
 					<CopyField
 						label="Lien MJ (à ne donner qu’aux MJ)"
@@ -107,8 +135,16 @@ export default function LinksPanel( { event, onRegenerate } ) {
 					<Button variant="tertiary" isDestructive onClick={ confirmRegenerate }>
 						Générer un nouveau lien MJ
 					</Button>
+
+					<h2>Billetterie</h2>
+					<CopyField
+						label="Texte pour la billetterie (HelloAsso)"
+						value={ ticketingText( event ) }
+						help="À coller dans le message envoyé après la commande : chaque acheteur·se reçoit ainsi le lien d’inscription. Il n’y a pas de vérification de billet en ligne, le contrôle se fait à l’entrée."
+						multiline
+					/>
 				</>
 			) }
-		</>
+		</div>
 	);
 }

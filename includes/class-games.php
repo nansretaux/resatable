@@ -203,17 +203,13 @@ class Games {
 	}
 
 	private static function no_slot( array $event, array $data, int $person_id, int $exclude = 0 ): WP_Error {
-		$window  = Schedule::window_for( $event['days'], $data['starts_at'] );
-		$message = 'Il n’y a plus de place libre à cet horaire.';
-		if ( $window && Schedule::add_minutes( $data['starts_at'], $data['duration_min'] ) > $window['end'] ) {
-			$close   = substr( $window['end'], 11, 5 );
-			$message = sprintf( 'Ta partie finirait après la fermeture (%s).', (int) substr( $close, 0, 2 ) . 'h' . ( '00' === substr( $close, 3 ) ? '' : substr( $close, 3 ) ) );
-		}
+		[ $message, $details ] = Placement::explain( $event, $data['starts_at'], $data['duration_min'], $exclude );
 		return new WP_Error(
 			'no_slot',
 			$message,
 			[
 				'status'       => 409,
+				'details'      => $details,
 				'alternatives' => Placement::alternatives( $event, $data['starts_at'], $data['duration_min'], $person_id, $exclude ),
 			]
 		);
@@ -259,8 +255,16 @@ class Games {
 		];
 	}
 
-	private static function spot_taken(): WP_Error {
-		return new WP_Error( 'spot_taken', 'Cet emplacement n’est pas libre sur ce créneau, ou l’espace est fermé à cette heure-là.', [ 'status' => 409 ] );
+	private static function spot_taken( array $event, array $data, array $place, int $exclude = 0 ): WP_Error {
+		[ $message, $details ] = Placement::explain( $event, $data['starts_at'], $data['duration_min'], $exclude, [ $place['space_id'], $place['spot'] ] );
+		return new WP_Error(
+			'spot_taken',
+			trim( $message . ' ' . implode( ' ', $details ) ),
+			[
+				'status'  => 409,
+				'details' => $details,
+			]
+		);
 	}
 
 	/**
@@ -294,7 +298,7 @@ class Games {
 		if ( $place ) {
 			if ( ! Placement::is_free( $event, $place['space_id'], $place['spot'], $data['starts_at'], $data['duration_min'] ) ) {
 				self::unlock( (int) $event['id'] );
-				return self::spot_taken();
+				return self::spot_taken( $event, $data, $place );
 			}
 		} else {
 			$place = Placement::find( $event, $data['starts_at'], $data['duration_min'] );
@@ -385,7 +389,7 @@ class Games {
 			if ( $manual ) {
 				if ( ! Placement::is_free( $event, $manual['space_id'], $manual['spot'], $data['starts_at'], $data['duration_min'], $game_id ) ) {
 					self::unlock( (int) $event['id'] );
-					return self::spot_taken();
+					return self::spot_taken( $event, $data, $manual, $game_id );
 				}
 				$place = $manual;
 			} else {

@@ -15,6 +15,14 @@
 	--rt-secondary: #f5a623;
 	--rt-radius: 12px;
 
+	// Fond et texte choisis par les orgas (variables posées sur le même élément) : les nuances en découlent.
+	@supports (color: color-mix(in srgb, red 50%, blue)) {
+		--rt-surface: color-mix(in srgb, var(--rt-text) 6%, var(--rt-bg));
+		--rt-surface-2: color-mix(in srgb, var(--rt-text) 11%, var(--rt-bg));
+		--rt-border: color-mix(in srgb, var(--rt-text) 18%, var(--rt-bg));
+		--rt-muted: color-mix(in srgb, var(--rt-text) 68%, var(--rt-bg));
+	}
+
 	color: var(--rt-text);
 	font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
 	font-size: 16px;
@@ -61,9 +69,14 @@
 		margin: 0;
 	}
 
-	button,
-	button:hover,
-	button:focus {
+	// Le thème du site colore les libellés et les légendes : on garde la couleur du texte choisie.
+	label {
+		color: inherit;
+	}
+
+	// Remise à zéro des boutons du thème. Volontairement plus faible que les classes .rt-* :
+	// au survol, les boutons gardent leur forme (sinon ils « sautent »).
+	button {
 		background: none;
 		border: 0;
 		padding: 0;
@@ -383,6 +396,33 @@
 		column-gap: 12px;
 	}
 
+	.rt-endhint {
+		margin: -4px 0 14px;
+
+		&--bad {
+			color: var(--rt-red);
+			font-weight: 500;
+		}
+	}
+
+	ul.rt-reasons {
+		margin: 8px 0 12px;
+		padding-left: 18px;
+		list-style: disc;
+		color: var(--rt-muted);
+		font-size: 14px;
+
+		li + li {
+			margin-top: 4px;
+		}
+	}
+
+	.rt-link--place,
+	.rt-link--place:hover,
+	.rt-link--place:focus {
+		color: inherit;
+	}
+
 	.rt-alts {
 		display: grid;
 		gap: 8px;
@@ -462,8 +502,10 @@
 		h3 {
 			margin: 0 0 8px;
 			color: var(--rt-secondary);
-			font-size: 17px;
+			font-size: 15px;
 			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
 		}
 
 		&__nav {
@@ -526,6 +568,17 @@
 	}
 }
 
+// Survol / focus : neutralise les couleurs que le thème donne aux boutons (même poids que la règle du thème,
+// placée après lui), sans écraser les classes .rt-* qui sont plus précises.
+:where(.rt-scope) button:hover,
+:where(.rt-scope) button:focus {
+	background-color: transparent;
+	border-color: transparent;
+	box-shadow: none;
+	color: inherit;
+	text-decoration: none;
+}
+
 // Page
 .rt-app {
 	padding: 24px 16px 40px;
@@ -546,8 +599,10 @@
 	.rt-h2 {
 		margin-bottom: 12px;
 		color: var(--rt-secondary);
-		font-size: 20px;
+		font-size: 18px;
 		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
 	}
 
 	.rt-hero {
@@ -785,6 +840,25 @@
 			opacity: 0.55;
 		}
 
+		&--static {
+			cursor: default;
+
+			&:hover {
+				border-color: transparent;
+			}
+		}
+
+		&__desc {
+			display: -webkit-box;
+			margin-top: 8px;
+			overflow: hidden;
+			color: var(--rt-muted);
+			font-size: 14px;
+			white-space: pre-line;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 4;
+		}
+
 		&__top {
 			display: flex;
 			justify-content: space-between;
@@ -844,7 +918,8 @@
 		max-width: calc(100vw - 32px);
 		padding: 12px 18px;
 		border-radius: 12px;
-		background: #2e2e36;
+		background: var(--rt-surface-2);
+		border: 1px solid var(--rt-border);
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 		transform: translateX(-50%);
 		animation: rt-toast-in 0.2s ease-out;
@@ -933,8 +1008,10 @@
 		h3 {
 			margin: 18px 0 4px;
 			color: var(--rt-secondary);
-			font-size: 15px;
+			font-size: 14px;
 			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
 		}
 
 		&__head {

@@ -1,7 +1,8 @@
 import { useEffect, useState } from '@wordpress/element';
 import { Button, Notice, Spinner, TabPanel } from '@wordpress/components';
-import { errorMessages, getBoard } from '../api';
+import { createPage, errorMessages, getBoard, regenerateToken } from '../api';
 import EventEditor from '../EventEditor';
+import LinksPanel from '../LinksPanel';
 import Occupancy from './Occupancy';
 import GameModal from './GameModal';
 import { GamesList, LogList, PeopleList } from './Lists';
@@ -11,6 +12,7 @@ const TABS = [
 	{ name: 'games', title: 'Tables' },
 	{ name: 'gms', title: 'MJ' },
 	{ name: 'players', title: 'Joueureuses' },
+	{ name: 'links', title: 'Liens & Shortcodes' },
 	{ name: 'log', title: 'Journal' },
 	{ name: 'settings', title: 'Réglages' },
 ];
@@ -22,6 +24,8 @@ export default function EventPage( { id, onBack } ) {
 	const [ board, setBoard ] = useState( null );
 	const [ error, setError ] = useState( null );
 	const [ modal, setModal ] = useState( null ); // { game } ou { initial }
+	const [ notice, setNotice ] = useState( null );
+	const [ acting, setActing ] = useState( false );
 
 	const load = () =>
 		getBoard( id )
@@ -50,6 +54,21 @@ export default function EventPage( { id, onBack } ) {
 			</div>
 		);
 	}
+
+	// Actions de l'onglet « Liens & Shortcodes » : elles renvoient l'événement, on recharge le tableau de bord.
+	const linkAction = async ( action, message ) => {
+		setActing( true );
+		setNotice( null );
+		try {
+			await action();
+			await load();
+			setNotice( { status: 'success', text: message } );
+		} catch ( e ) {
+			setNotice( { status: 'error', text: errorMessages( e ).join( ' ' ) } );
+		} finally {
+			setActing( false );
+		}
+	};
 
 	const openGame = ( game ) => setModal( { game } );
 	const createAt = ( initial ) => setModal( { initial } );
@@ -83,6 +102,23 @@ export default function EventPage( { id, onBack } ) {
 						{ tab.name === 'games' && <GamesList board={ board } onEdit={ openGame } onCreate={ () => createAt( null ) } /> }
 						{ tab.name === 'gms' && <PeopleList board={ board } mode="gm" onBoard={ setBoard } onEdit={ openGame } /> }
 						{ tab.name === 'players' && <PeopleList board={ board } mode="players" onBoard={ setBoard } onEdit={ openGame } /> }
+						{ tab.name === 'links' && (
+							<>
+								{ notice && (
+									<Notice status={ notice.status } onRemove={ () => setNotice( null ) }>
+										{ notice.text }
+									</Notice>
+								) }
+								<LinksPanel
+									event={ board.event }
+									busy={ acting }
+									onRegenerate={ () => linkAction( () => regenerateToken( id ), 'Nouveau lien MJ généré.' ) }
+									onCreatePage={ () =>
+										linkAction( () => createPage( id ), 'Page créée en brouillon : publie-la depuis « Pages » quand tu es prêt·e.' )
+									}
+								/>
+							</>
+						) }
 						{ tab.name === 'log' && <LogList board={ board } /> }
 						{ tab.name === 'settings' && <EventEditor id={ id } embedded onBack={ onBack } onCreated={ () => {} } onSaved={ load } /> }
 					</div>

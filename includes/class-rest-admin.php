@@ -78,6 +78,32 @@ class Rest_Admin {
 
 		register_rest_route(
 			self::NS,
+			'/admin/events/(?P<id>\d+)/duplicate',
+			[
+				'args'                => $id,
+				'methods'             => 'POST',
+				'callback'            => fn( WP_REST_Request $r ) => self::respond( Events::duplicate( (int) $r['id'] ), 201 ),
+				'permission_callback' => $perm,
+			]
+		);
+
+		register_rest_route(
+			self::NS,
+			'/admin/events/(?P<id>\d+)/page',
+			[
+				'args'                => $id,
+				'methods'             => 'POST',
+				'callback'            => fn( WP_REST_Request $r ) => self::respond(
+					current_user_can( 'publish_pages' )
+						? Events::create_page( (int) $r['id'] )
+						: new WP_Error( 'forbidden', 'Ton compte ne peut pas créer de page.', [ 'status' => 403 ] )
+				),
+				'permission_callback' => $perm,
+			]
+		);
+
+		register_rest_route(
+			self::NS,
 			'/admin/events/(?P<id>\d+)/token',
 			[
 				'args'                => $id,
@@ -224,10 +250,13 @@ class Rest_Admin {
 
 		$add(
 			'/people/(?P<person>\d+)',
-			'PUT',
+			'PUT, DELETE',
 			fn( WP_REST_Request $r ) => self::with_event(
 				$r,
 				function ( $event ) use ( $r ) {
+					if ( 'DELETE' === $r->get_method() ) {
+						return People::delete_by_orga( (int) $event['id'], self::url_id( $r, 'person' ) );
+					}
 					$p = People::update_by_orga( (int) $event['id'], self::url_id( $r, 'person' ), (array) $r->get_json_params() );
 					return is_wp_error( $p ) ? $p : (int) $p->id;
 				}

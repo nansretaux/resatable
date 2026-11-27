@@ -7,21 +7,33 @@ export const EMPTY_FILTERS = {
 	slots: [],
 	durations: [],
 	sizes: [],
+	spots: [],
 	themes: [],
 	universe: '',
 	almostOnly: false,
 	hideFull: false,
 };
 
+// Seules les valeurs présentes dans les tables sont proposées (« Nuit » n'apparaît que s'il y a des tables après minuit).
 const SLOTS = [
 	{ id: 'morning', label: 'Matin' },
 	{ id: 'afternoon', label: 'Après-midi' },
 	{ id: 'evening', label: 'Soirée' },
+	{ id: 'night', label: 'Nuit' },
 ];
 const DURATIONS = [
-	{ id: 'short', label: '2h ou moins' },
-	{ id: 'medium', label: '2h à 4h' },
-	{ id: 'long', label: 'Plus de 4h' },
+	{ id: 'lt1', label: 'Moins de 1h' },
+	{ id: '1to2', label: '1 à 2h' },
+	{ id: '2to4', label: '2 à 4h' },
+	{ id: '4to6', label: '4 à 6h' },
+	{ id: 'gt6', label: 'Plus de 6h' },
+];
+const SPOTS = [
+	{ id: '1', label: '1' },
+	{ id: '2', label: '2' },
+	{ id: '3', label: '3' },
+	{ id: '4', label: '4' },
+	{ id: '5', label: '5 ou plus' },
 ];
 const SIZES = [
 	{ id: 'small', label: 'Jusqu’à 4' },
@@ -29,18 +41,36 @@ const SIZES = [
 	{ id: 'large', label: '7 et plus' },
 ];
 
+/** Matin 6h–12h, après-midi 12h–18h, soirée 18h–minuit, nuit minuit–6h (heure de début). */
 function slotOf( startsAt ) {
 	const h = Number( startsAt.slice( 11, 13 ) );
-	if ( h >= 6 && h < 12 ) {
+	if ( h < 6 ) {
+		return 'night';
+	}
+	if ( h < 12 ) {
 		return 'morning';
 	}
-	return h >= 12 && h < 18 ? 'afternoon' : 'evening';
+	return h < 18 ? 'afternoon' : 'evening';
 }
 const durationOf = ( m ) => {
-	if ( m <= 120 ) {
-		return 'short';
+	if ( m < 60 ) {
+		return 'lt1';
 	}
-	return m <= 240 ? 'medium' : 'long';
+	if ( m <= 120 ) {
+		return '1to2';
+	}
+	if ( m <= 240 ) {
+		return '2to4';
+	}
+	return m <= 360 ? '4to6' : 'gt6';
+};
+/** Places encore réservables en ligne (0 si la table est complète ou terminée). */
+const spotsOf = ( g ) => {
+	const left = g.ended ? 0 : Math.max( 0, g.capacity - g.booked );
+	if ( ! left ) {
+		return '0';
+	}
+	return String( Math.min( left, 5 ) );
 };
 const sizeOf = ( n ) => {
 	if ( n <= 4 ) {
@@ -73,6 +103,9 @@ export function applyFilters( games, f, days ) {
 		if ( f.sizes.length && ! f.sizes.includes( sizeOf( g.players_max ) ) ) {
 			return false;
 		}
+		if ( f.spots.length && ! f.spots.includes( spotsOf( g ) ) ) {
+			return false;
+		}
 		if ( f.themes.length && ! f.themes.some( ( t ) => g.themes.includes( t ) ) ) {
 			return false;
 		}
@@ -95,6 +128,7 @@ export function countFilters( f ) {
 		f.slots.length +
 		f.durations.length +
 		f.sizes.length +
+		f.spots.length +
 		f.themes.length +
 		( f.universe ? 1 : 0 ) +
 		( f.almostOnly ? 1 : 0 ) +
@@ -196,6 +230,12 @@ export function Filters( { filters, onChange, games, days, catalog, shown } ) {
 						options={ keep( SIZES, ( g ) => sizeOf( g.players_max ) ) }
 						value={ filters.sizes }
 						onChange={ ( v ) => set( { sizes: v } ) }
+					/>
+					<Chips
+						label="Places restantes"
+						options={ keep( SPOTS, spotsOf ) }
+						value={ filters.spots }
+						onChange={ ( v ) => set( { spots: v } ) }
 					/>
 					<Chips
 						label="Thèmes"

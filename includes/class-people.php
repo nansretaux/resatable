@@ -249,6 +249,35 @@ class People {
 		return self::get( $event_id, $id );
 	}
 
+	/**
+	 * Suppression par les orgas : la personne, ses inscriptions et ses favoris.
+	 * Refusée tant qu'elle mène des tables (à annuler ou à confier d'abord).
+	 *
+	 * @return true|WP_Error
+	 */
+	public static function delete_by_orga( int $event_id, int $id ) {
+		global $wpdb;
+		$person = self::get( $event_id, $id );
+		if ( ! $person ) {
+			return new WP_Error( 'not_found', 'Personne introuvable.', [ 'status' => 404 ] );
+		}
+		$games = Events::table( 'games' );
+		$count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$games} WHERE gm_id = %d AND status = 'active'", $id ) );
+		if ( $count ) {
+			return new WP_Error(
+				'has_games',
+				$count > 1 ? sprintf( '%s mène encore %d tables : annule-les ou change leur MJ avant de supprimer cette personne.', $person->pseudo, $count ) : sprintf( '%s mène encore une table : annule-la ou change son MJ avant de supprimer cette personne.', $person->pseudo ),
+				[ 'status' => 409 ]
+			);
+		}
+		foreach ( [ 'bookings', 'favorites', 'sent' ] as $t ) {
+			$wpdb->delete( Events::table( $t ), [ 'person_id' => $id ] );
+		}
+		$wpdb->delete( Events::table( 'people' ), [ 'id' => $id ] );
+		Log::add( $event_id, Log::orga(), 'person_deleted', $id, [ 'person' => $person->pseudo ] );
+		return true;
+	}
+
 	public static function make_gm( object $person ): void {
 		global $wpdb;
 		$wpdb->update( Events::table( 'people' ), [ 'is_gm' => 1 ], [ 'id' => $person->id ] );

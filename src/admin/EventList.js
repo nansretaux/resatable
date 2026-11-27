@@ -1,6 +1,6 @@
 import { useEffect, useState } from '@wordpress/element';
 import { Button, Card, CardBody, Notice, Spinner } from '@wordpress/components';
-import { deleteEvent, errorMessages, listEvents } from './api';
+import { deleteEvent, duplicateEvent, errorMessages, listEvents } from './api';
 import { STATUS_LABELS, formatDays } from './format';
 
 export default function EventList( { onEdit } ) {
@@ -27,6 +27,15 @@ export default function EventList( { onEdit } ) {
 		try {
 			await deleteEvent( event.id );
 			load();
+		} catch ( e ) {
+			setError( errorMessages( e ).join( ' ' ) );
+		}
+	};
+
+	const duplicate = async ( event ) => {
+		try {
+			const copy = await duplicateEvent( event.id );
+			onEdit( copy.id );
 		} catch ( e ) {
 			setError( errorMessages( e ).join( ' ' ) );
 		}
@@ -89,6 +98,15 @@ export default function EventList( { onEdit } ) {
 								<td className="rt-actions">
 									<Button variant="secondary" size="small" onClick={ () => onEdit( event.id ) }>
 										Modifier
+									</Button>
+									<Button
+										variant="tertiary"
+										size="small"
+										label="Copie les jours, espaces, préréglages et options (sans les tables ni les personnes)."
+										showTooltip
+										onClick={ () => duplicate( event ) }
+									>
+										Dupliquer
 									</Button>
 									<Button variant="tertiary" size="small" isDestructive onClick={ () => remove( event ) }>
 										Supprimer

@@ -30,14 +30,46 @@ function MiniList( { games, days, onOpen, onEdit, onCancel, empty } ) {
 	);
 }
 
+/** Nom, dates et lieu (cliquable si les orgas ont donné un lien, par exemple Google Maps). */
+function Hero( { event } ) {
+	return (
+		<header className="rt-hero">
+			<h1 className="rt-h1">{ event.name }</h1>
+			<p className="rt-muted">
+				{ eventDates( event.days ) }
+				{ event.location && ' · ' }
+				{ event.location && event.location_url && (
+					<a className="rt-link rt-link--place" href={ event.location_url } target="_blank" rel="noopener noreferrer">
+						{ event.location }
+					</a>
+				) }
+				{ event.location && ! event.location_url && event.location }
+				{ ! event.location && event.location_url && (
+					<>
+						{ ' · ' }
+						<a className="rt-link rt-link--place" href={ event.location_url } target="_blank" rel="noopener noreferrer">
+							Voir le lieu
+						</a>
+					</>
+				) }
+			</p>
+		</header>
+	);
+}
+
 const readHashId = () => {
 	const m = window.location.hash.match( /^#table-(\d+)$/ );
 	return m ? Number( m[ 1 ] ) : null;
 };
 
-export default function App( { slug, themeVars } ) {
-	const mj = useMemo( () => new URLSearchParams( window.location.search ).get( 'mj' ) || '', [] );
-	const tokenRef = useRef( tokenStore.get( slug ) );
+/**
+ * Page publique. En mode « list » (shortcode affichage="liste"), seulement les tables et les filtres :
+ * pas d'identification, pas d'inscription, cartes non cliquables.
+ */
+export default function App( { slug, mode = 'full', themeVars } ) {
+	const listOnly = mode === 'list';
+	const mj = useMemo( () => ( listOnly ? '' : new URLSearchParams( window.location.search ).get( 'mj' ) || '' ), [ listOnly ] );
+	const tokenRef = useRef( listOnly ? null : tokenStore.get( slug ) );
 	const api = useMemo( () => createApi( slug, () => tokenRef.current ), [ slug ] );
 
 	const [ state, setState ] = useState( null );
@@ -102,7 +134,7 @@ export default function App( { slug, themeVars } ) {
 	if ( loadError ) {
 		return (
 			<ThemeVars.Provider value={ themeVars }>
-				<div className="rt-scope rt-app">
+				<div className="rt-scope rt-app" style={ themeVars }>
 					<p className="rt-empty">{ loadError }</p>
 				</div>
 			</ThemeVars.Provider>
@@ -110,7 +142,7 @@ export default function App( { slug, themeVars } ) {
 	}
 	if ( ! state ) {
 		return (
-			<div className="rt-scope rt-app" aria-busy="true">
+			<div className="rt-scope rt-app" style={ themeVars } aria-busy="true">
 				<p className="rt-empty">Chargement des tables…</p>
 			</div>
 		);
@@ -135,6 +167,58 @@ export default function App( { slug, themeVars } ) {
 		.filter( ( d ) => d.games.length );
 
 	const detail = detailId ? games.find( ( g ) => g.id === detailId ) : null;
+
+	const allTables = ( interactive ) => (
+		<Section title="Toutes les tables" id={ `rt-all-${ slug }` }>
+			<Filters
+				filters={ filters }
+				onChange={ setFilters }
+				games={ games }
+				days={ days }
+				catalog={ catalog }
+				shown={ shown.length }
+			/>
+			{ ! games.length && <p className="rt-empty">Aucune table proposée pour l’instant. Reviens bientôt !</p> }
+			{ games.length > 0 && ! shown.length && (
+				<p className="rt-empty">
+					Aucune table ne correspond à tes filtres.{ ' ' }
+					<button type="button" className="rt-link" onClick={ () => setFilters( EMPTY_FILTERS ) }>
+						Tout effacer
+					</button>
+				</p>
+			) }
+			{ byDay.map( ( d ) => (
+				<div key={ d.date } className="rt-day">
+					{ days.length > 1 && <h3 className="rt-day__title">{ dayLong( d.date ) }</h3> }
+					<div className="rt-cards">
+						{ d.games.map( ( g ) => (
+							<GameCard
+								key={ g.id }
+								game={ g }
+								days={ days }
+								catalog={ catalog }
+								favorite={ interactive && isFavorite( g.id ) }
+								booked={ interactive && isBooked( g.id ) }
+								onOpen={ interactive ? openDetail : undefined }
+								onFavorite={ interactive ? toggleFavorite : undefined }
+							/>
+						) ) }
+					</div>
+				</div>
+			) ) }
+		</Section>
+	);
+
+	if ( listOnly ) {
+		return (
+			<ThemeVars.Provider value={ themeVars }>
+				<div className="rt-scope rt-app rt-app--list" style={ themeVars }>
+					<Hero event={ event } />
+					{ allTables( false ) }
+				</div>
+			</ThemeVars.Provider>
+		);
+	}
 
 	/** Exécute l'action tout de suite si la personne est identifiée, sinon après l'identification. */
 	const requireIdentity = ( action ) => {
@@ -217,7 +301,7 @@ export default function App( { slug, themeVars } ) {
 
 	return (
 		<ThemeVars.Provider value={ themeVars }>
-			<div className="rt-scope rt-app">
+			<div className="rt-scope rt-app" style={ themeVars }>
 				{ state.preview && (
 					<p className="rt-banner">
 						Aperçu orga : cet événement est en brouillon, le public ne le voit pas encore.
@@ -230,13 +314,7 @@ export default function App( { slug, themeVars } ) {
 					</p>
 				) }
 
-				<header className="rt-hero">
-					<h1 className="rt-h1">{ event.name }</h1>
-					<p className="rt-muted">
-						{ eventDates( days ) }
-						{ event.location && ` · ${ event.location }` }
-					</p>
-				</header>
+				<Hero event={ event } />
 
 				<div className="rt-welcome">
 					{ me ? (
@@ -345,44 +423,7 @@ export default function App( { slug, themeVars } ) {
 					) }
 				</Section>
 
-				<Section title="Toutes les tables" id={ `rt-all-${ slug }` }>
-					<Filters
-						filters={ filters }
-						onChange={ setFilters }
-						games={ games }
-						days={ days }
-						catalog={ catalog }
-						shown={ shown.length }
-					/>
-					{ ! games.length && emptyNote( 'Aucune table proposée pour l’instant. Reviens bientôt !' ) }
-					{ games.length > 0 && ! shown.length && (
-						<p className="rt-empty">
-							Aucune table ne correspond à tes filtres.{ ' ' }
-							<button type="button" className="rt-link" onClick={ () => setFilters( EMPTY_FILTERS ) }>
-								Tout effacer
-							</button>
-						</p>
-					) }
-					{ byDay.map( ( d ) => (
-						<div key={ d.date } className="rt-day">
-							{ days.length > 1 && <h3 className="rt-day__title">{ dayLong( d.date ) }</h3> }
-							<div className="rt-cards">
-								{ d.games.map( ( g ) => (
-									<GameCard
-										key={ g.id }
-										game={ g }
-										days={ days }
-										catalog={ catalog }
-										favorite={ isFavorite( g.id ) }
-										booked={ isBooked( g.id ) }
-										onOpen={ openDetail }
-										onFavorite={ toggleFavorite }
-									/>
-								) ) }
-							</div>
-						</div>
-					) ) }
-				</Section>
+				{ allTables( true ) }
 
 				{ detail && (
 					<GameDetail
