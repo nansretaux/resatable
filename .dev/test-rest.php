@@ -12,12 +12,12 @@ wp_set_current_user( 0 );
 $out( 'anonyme GET', call( 'GET', '/resatable/v1/admin/events' ) );
 
 wp_set_current_user( 1 );
-$page = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'private', 'post_title' => 'Réservation test', 'post_content' => '[resatable event="mimicfest-2027"]' ] );
+$page = wp_insert_post( [ 'post_type' => 'page', 'post_status' => 'private', 'post_title' => 'Réservation test', 'post_content' => '[resatable event="test-rest"]' ] );
 
 $out( 'invalide', call( 'POST', '/resatable/v1/admin/events', [ 'name' => '', 'days' => [ [ 'date' => '2027-02-30', 'start' => '10:00', 'end' => '10:00' ] ], 'settings' => [ 'players_min' => 6, 'players_max' => 4 ], 'spaces' => [ [ 'name' => '', 'spot_count' => 0 ] ] ] ) );
 
 $ev = [
-	'name' => 'Mimicfest 2027', 'location' => 'Lyon', 'page_id' => $page, 'status' => 'open',
+	'name' => 'Test REST', 'location' => 'Lyon', 'page_id' => $page, 'status' => 'open',
 	'days' => [ [ 'date' => '2027-03-13', 'start' => '14:00', 'end' => '02:00' ], [ 'date' => '2027-03-12', 'start' => '18:00', 'end' => '23:30' ] ],
 	'settings' => [ 'cap_percent' => 33, 'cap_release' => 'day_start', 'gap_minutes' => 30, 'reminders_gm' => [ '2h', '7d', 'bogus' ] ],
 	'spaces' => [ [ 'name' => 'Grande salle', 'spot_count' => 10 ], [ 'name' => 'Chapiteau', 'spot_count' => 4, 'hours' => [ '2027-03-12' => [ 'open' => false ], '2027-03-13' => [ 'open' => true, 'start' => '15:00', 'end' => '20:00' ] ] ] ],
@@ -27,7 +27,7 @@ $out( 'création', [ $st, $created ] );
 $id = $created['id'];
 echo 'jours triés: ', implode( ',', wp_list_pluck( $created['days'], 'date' ) ), "\n";
 echo 'rappels MJ: ', implode( ',', $created['settings']['reminders_gm'] ), "\n";
-echo 'liens: ', wp_json_encode( $created['links'] ), ' shortcode ok: ', var_export( $created['page_has_shortcode'], true ), "\n";
+echo 'liens: ', wp_json_encode( $created['links'] ), ' shortcode ok: ', var_export( $created['page'], true ), "\n";
 
 // Simule une table placée dans le chapiteau, emplacement 4.
 global $wpdb;
@@ -49,8 +49,12 @@ echo "== lever plafond → $st, cap_released=", var_export( $c['cap_released'], 
 
 [ $st, $dup ] = call( 'POST', '/resatable/v1/admin/events', array_merge( $ev, [ 'page_id' => 0 ] ) );
 echo "== doublon de nom → $st slug={$dup['slug']}\n";
-echo '== shortcode: ', do_shortcode( '[resatable event="mimicfest-2027"]' ), "\n";
+echo '== shortcode: ', do_shortcode( '[resatable event="test-rest"]' ), "\n";
 
 $out( 'suppression', call( 'DELETE', "/resatable/v1/admin/events/{$dup['id']}" ) );
 $out( 'GET supprimé', call( 'GET', "/resatable/v1/admin/events/{$dup['id']}" ) );
 echo 'tables restantes pour event test: ', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}rt_games WHERE event_id=$id" ), "\n";
+
+// Nettoyage.
+call( "DELETE", "/resatable/v1/admin/events/$id" );
+wp_delete_post( $page, true );

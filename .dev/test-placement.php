@@ -6,6 +6,8 @@
 
 use Resatable\Events;
 
+require_once WP_PLUGIN_DIR . '/resatable/.dev/helpers.php';
+
 wp_set_current_user( 0 );
 
 $old = Events::get_by_slug( 'test-placement' );
@@ -57,7 +59,7 @@ function where( $data ) {
 	return "{$g['space']['name']}#{$g['spot']} {$g['starts_at']}–" . substr( $g['ends_at'], 11 );
 }
 function gm( $base, $pseudo, $mj ) {
-	return call( 'POST', "$base/identify", [ 'pseudo' => $pseudo, 'mj' => $mj ] )[1]['token'];
+	return rt_login( 'test-placement', $pseudo, true );
 }
 
 $gms  = array_map( fn( $p ) => gm( $base, $p, $mj ), [ 'Ana', 'Bea', 'Cid', 'Dan', 'Eve' ] );
@@ -76,7 +78,7 @@ $show( '3. Cid 14h (A#2)', call( 'POST', "$base/games", $game( '14:00' ), $gms[2
 $show( '4. Dan 14h (complet)', call( 'POST', "$base/games", $game( '14:00' ), $gms[3] ) );
 $show( '5. Dan 10h 4h (finit 14h + délai)', call( 'POST', "$base/games", $game( '10:00' ), $gms[3] ) );
 $show( '6. Ana 15h (déjà MJ à 14h)', call( 'POST', "$base/games", $game( '15:00' ), $gms[0] ) );
-$show( '7. joueureuse sans lien MJ', call( 'POST', "$base/games", $game( '19:00' ), call( 'POST', "$base/identify", [ 'pseudo' => 'Zoé' ] )[1]['token'] ) );
+$show( '7. joueureuse sans lien MJ', call( 'POST', "$base/games", $game( '19:00' ), rt_login( 'test-placement', 'Zoé' ) ) );
 $show( '8. durée trop longue', call( 'POST', "$base/games", $game( '19:00', 360 ), $gms[3] ) );
 $show( '9. 22h 2h (dépasse la fermeture)', call( 'POST', "$base/games", $game( '22:00', 120 ), $gms[3] ) );
 
@@ -92,7 +94,7 @@ $e = Events::get( $ev['id'] );
 $e['status'] = 'open';
 Events::save( $e, $e['id'] );
 foreach ( [ 'p1', 'p2', 'p3' ] as $p ) {
-	$t = call( 'POST', "$base/identify", [ 'pseudo' => $p ] )[1]['token'];
+	$t = rt_login( 'test-placement', $p );
 	call( 'POST', "$base/games/$id1/booking", null, $t );
 }
 $show( '13. Ana baisse le max à 2 (3 inscrit·es)', call( 'PUT', "$base/games/$id1", $game( '19:00', 240, [ 'players_max' => 2 ] ), $gms[0] ) );

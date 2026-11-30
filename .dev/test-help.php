@@ -7,6 +7,8 @@
 use Resatable\Catalog;
 use Resatable\Help;
 
+require_once WP_PLUGIN_DIR . '/resatable/.dev/helpers.php';
+
 function call( $method, $path, $body = null ) {
 	$r = new WP_REST_Request( $method, $path );
 	if ( null !== $body ) {
@@ -65,12 +67,7 @@ echo 'limite anti-abus (10 par 10 min) → ' . implode( ',', $codes ) . "\n";
 
 // Actions des personnes identifiées : comptées par personne, pas par IP (wifi partagé sur place).
 $pub   = '/resatable/v1/public/events/demo';
-$ident = function ( $pseudo ) use ( $pub ) {
-	$r = new WP_REST_Request( 'POST', "$pub/identify" );
-	$r->set_header( 'content-type', 'application/json' );
-	$r->set_body( wp_json_encode( [ 'pseudo' => $pseudo ] ) );
-	return rest_do_request( $r )->get_data()['token'];
-};
+$ident = fn( $pseudo ) => rt_login( 'demo', $pseudo );
 $fav = function ( $token, $game ) use ( $pub ) {
 	$r = new WP_REST_Request( 'POST', "$pub/games/$game/favorite" );
 	$r->set_header( 'X-Resatable-Token', $token );

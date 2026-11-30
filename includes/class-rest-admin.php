@@ -108,7 +108,7 @@ class Rest_Admin {
 			[
 				'args'                => $id,
 				'methods'             => 'POST',
-				'callback'            => fn( WP_REST_Request $r ) => self::respond( Events::regenerate_token( (int) $r['id'] ) ),
+				'callback'            => fn( WP_REST_Request $r ) => self::respond( Events::regenerate_token( (int) $r['id'], 'desk' === $r['which'] ? 'desk_token' : 'gm_token' ) ),
 				'permission_callback' => $perm,
 			]
 		);

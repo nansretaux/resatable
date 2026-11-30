@@ -19,11 +19,52 @@ class Mailer {
 	];
 
 	public static function init(): void {
+		add_action( 'resatable_person_added', [ self::class, 'on_person_added' ] );
 		add_action( 'resatable_game_created', [ self::class, 'on_game_created' ], 10, 3 );
 		add_action( 'resatable_game_moved', [ self::class, 'on_game_moved' ], 10, 4 );
 		add_action( 'resatable_game_cancelled', [ self::class, 'on_game_cancelled' ], 10, 3 );
 		add_action( 'resatable_booking_created', [ self::class, 'on_booking_created' ], 10, 4 );
 		add_action( 'resatable_booking_cancelled', [ self::class, 'on_booking_cancelled' ], 10, 4 );
+	}
+
+	// ─── Connexion ────────────────────────────────────────────────────────────
+
+	/** Mail de connexion : lien à usage unique + code à 4 chiffres. */
+	public static function send_login( array $event, string $email, string $pseudo, string $token, string $code, bool $new ): bool {
+		$intro = $new
+			? 'Plus qu’une étape : clique sur le bouton pour valider ton inscription et commencer à réserver.'
+			: 'Clique sur le bouton pour te connecter et retrouver tes tables.';
+		return self::send(
+			$event,
+			$email,
+			$new ? 'Valide ton inscription' : 'Ton lien de connexion',
+			$new ? 'Valide ton inscription' : 'Connecte-toi',
+			'<p>' . esc_html( sprintf( 'Bonjour %s,', $pseudo ) ) . '</p><p>' . esc_html( $intro ) . '</p>'
+				. '<p>Tu as demandé ce mail sur un autre appareil ? Tape plutôt ce code dans la fenêtre restée ouverte (valable 15 minutes) :</p>'
+				. '<p style="font-size:32px;font-weight:bold;letter-spacing:.3em;margin:12px 0">' . esc_html( $code ) . '</p>'
+				. '<p>Le lien marche une seule fois, pendant 24 heures. Ne transfère pas ce mail et ne donne ce code à personne. Si tu n’as rien demandé, ignore ce message.</p>',
+			self::page_url( $event ) . '#connexion=' . $token,
+			$new ? 'Valider mon inscription' : 'Me connecter'
+		);
+	}
+
+	/** Personne ajoutée par les orgas ou l'accueil avec un mail (ou qui vient d'en donner un). */
+	public static function on_person_added( object $person ): void {
+		$event = Events::get( (int) $person->event_id );
+		if ( ! $event || '' === People::public_email( $person->email ) ) {
+			return;
+		}
+		self::send(
+			$event,
+			$person->email,
+			sprintf( 'Ton espace pour %s', $event['name'] ),
+			'Ton espace est prêt !',
+			'<p>' . esc_html( sprintf( 'Bonjour %s,', $person->pseudo ) ) . '</p>'
+				. '<p>Les orgas ont créé ton espace de réservation. Tu peux maintenant réserver et modifier tes tables toi-même, depuis ton téléphone.</p>'
+				. '<p>Le bouton te connecte directement (une seule fois, pendant 24 heures). Ensuite, il te suffira de taper ton mail sur la page de réservation.</p>',
+			self::page_url( $event ) . '#connexion=' . Logins::link_token( (int) $event['id'], $person ),
+			'Ouvrir mon espace'
+		);
 	}
 
 	// ─── Réactions aux actions ────────────────────────────────────────────────
@@ -391,7 +432,7 @@ class Mailer {
 			. '<div style="color:#ffffff">' . $body_html . '</div>'
 			. $button
 			. '<p style="margin-top:32px;padding-top:16px;border-top:1px solid #34343c;color:#b3b3b8;font-size:12px">'
-			. 'Tu reçois ce mail parce que tu t’es identifié·e sur la page de réservation de ' . esc_html( $event['name'] ) . '.'
+			. 'Tu reçois ce mail parce que cette adresse a été donnée pour la réservation des tables de ' . esc_html( $event['name'] ) . '.'
 			. ( $contact ? ' Une question ? Réponds simplement à ce mail.' : '' )
 			. '</p></div></body></html>';
 

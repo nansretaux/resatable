@@ -65,7 +65,7 @@ function PersonPicker( { label, people, value, onChange, exclude = [] } ) {
 		{ value: NEW, label: '+ Nouvelle personne' },
 		...people
 			.filter( ( p ) => ! exclude.includes( p.id ) )
-			.map( ( p ) => ( { value: String( p.id ), label: `${ p.pseudo }${ p.email ? ` (${ p.email })` : ' (sans mail)' }${ p.is_gm ? ' · MJ' : '' }` } ) ),
+			.map( ( p ) => ( { value: String( p.id ), label: `${ p.pseudo }${ p.email ? ` (${ p.email })` : ' ⚡' }${ p.is_gm ? ' · MJ' : '' }` } ) ),
 	];
 	return (
 		<>
@@ -300,7 +300,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 					<ul>
 						{ current.players.map( ( p ) => (
 							<li key={ p.id }>
-								{ p.pseudo } <span className="rt-hint">{ p.email || 'sans mail' }</span>{ ' ' }
+								{ p.pseudo } <span className="rt-hint">{ p.email || '⚡ sans mail' }</span>{ ' ' }
 								<Button variant="link" isDestructive disabled={ busy } onClick={ () => act( () => removePlayer( event.id, current.id, p.id ) ) }>
 									Retirer
 								</Button>

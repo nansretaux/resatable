@@ -3,6 +3,7 @@ import '@fontsource/roboto/latin-400.css';
 import '@fontsource/roboto/latin-500.css';
 import '@fontsource/roboto/latin-700.css';
 import App from './App';
+import Desk from './Desk';
 import './front.scss';
 
 // Couleurs choisies par les orgas : posées par le shortcode sur .rt-root, reprises sur la page et les popups.
@@ -16,7 +17,13 @@ document.querySelectorAll( '.rt-root[data-event]' ).forEach( ( el ) => {
 			themeVars[ name ] = value;
 		}
 	} );
+	const mode = el.dataset.mode === 'list' ? 'list' : 'full';
+	const desk = mode === 'full' ? new URLSearchParams( window.location.search ).get( 'accueil' ) : '';
 	createRoot( el ).render(
-		<App slug={ el.dataset.event } mode={ el.dataset.mode === 'list' ? 'list' : 'full' } themeVars={ themeVars } />
+		desk ? (
+			<Desk slug={ el.dataset.event } token={ desk } themeVars={ themeVars } />
+		) : (
+			<App slug={ el.dataset.event } mode={ mode } themeVars={ themeVars } />
+		)
 	);
 } );

@@ -3,10 +3,11 @@ import { createApi, tokenStore } from './api';
 import { Confirm, ThemeVars, Toast } from './ui';
 import GameForm from './GameForm';
 import Help from './Help';
+import Hero from './Hero';
 import Identify from './Identify';
 import { GameCard, GameDetail, GameMini } from './Games';
 import { EMPTY_FILTERS, Filters, applyFilters } from './Filters';
-import { dayLong, dayShort, eventDates, eventDayOf, hour } from './format';
+import { dayLong, dayShort, eventDayOf, hour } from './format';
 
 function Section( { title, id, children } ) {
 	return (
@@ -30,32 +31,8 @@ function MiniList( { games, days, onOpen, onEdit, onCancel, empty } ) {
 	);
 }
 
-/** Nom, dates et lieu (cliquable si les orgas ont donné un lien, par exemple Google Maps). */
-function Hero( { event } ) {
-	return (
-		<header className="rt-hero">
-			<h1 className="rt-h1">{ event.name }</h1>
-			<p className="rt-muted">
-				{ eventDates( event.days ) }
-				{ event.location && ' · ' }
-				{ event.location && event.location_url && (
-					<a className="rt-link rt-link--place" href={ event.location_url } target="_blank" rel="noopener noreferrer">
-						{ event.location }
-					</a>
-				) }
-				{ event.location && ! event.location_url && event.location }
-				{ ! event.location && event.location_url && (
-					<>
-						{ ' · ' }
-						<a className="rt-link rt-link--place" href={ event.location_url } target="_blank" rel="noopener noreferrer">
-							Voir le lieu
-						</a>
-					</>
-				) }
-			</p>
-		</header>
-	);
-}
+/** Lien d'un mail de connexion : #connexion=jeton (après le #, il n'apparaît dans aucun journal de serveur). */
+const readLoginLink = () => window.location.hash.match( /^#connexion=([A-Za-z0-9]+)$/ )?.[ 1 ] || '';
 
 const readHashId = () => {
 	const m = window.location.hash.match( /^#table-(\d+)$/ );
@@ -74,7 +51,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 
 	const [ state, setState ] = useState( null );
 	const [ loadError, setLoadError ] = useState( null );
-	const [ identifying, setIdentifying ] = useState( false );
+	const [ identifying, setIdentifying ] = useState( false ); // false | true | jeton de lien (pseudo à rechoisir)
 	const [ detailId, setDetailId ] = useState( readHashId );
 	const [ filters, setFilters ] = useState( EMPTY_FILTERS );
 	const [ busy, setBusy ] = useState( false );
@@ -89,6 +66,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 		}
 	} );
 	const [ help, setHelp ] = useState( () => ( window.location.hash === '#aide' ? { section: null } : null ) );
+	const [ linkError, setLinkError ] = useState( null );
 	const pending = useRef( null );
 	const toastTimer = useRef();
 
@@ -114,7 +92,27 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 	useEffect( () => {
 		( async () => {
 			try {
-				let data = await api.load( mj );
+				const link = listOnly ? '' : readLoginLink();
+				let data = null;
+				if ( link ) {
+					window.history.replaceState( null, '', window.location.pathname + window.location.search );
+					try {
+						data = await api.verify( { token: link } );
+						tokenRef.current = data.token;
+						tokenStore.set( slug, data.token );
+						notify( `Bienvenue ${ data.me.pseudo } !`, 'success' );
+						data = mj ? await api.load( mj ) : data;
+					} catch ( e ) {
+						data = null;
+						if ( e.code === 'pseudo_taken' ) {
+							setIdentifying( link );
+						} else if ( ! tokenRef.current ) {
+							// Déjà connecté·e (lien cliqué deux fois) : pas la peine d'inquiéter.
+							setLinkError( e.message );
+						}
+					}
+				}
+				data = data || ( await api.load( mj ) );
 				// Une personne déjà identifiée qui arrive par le lien MJ devient MJ.
 				if ( data.gm_link === 'valid' && data.me && ! data.me.is_gm ) {
 					data = await api.becomeGm( mj );
@@ -124,7 +122,38 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 				setLoadError( e.message );
 			}
 		} )();
-	}, [ api, mj, apply ] );
+	}, [ api, mj, apply, listOnly, slug, notify ] );
+
+	// Lien du mail collé dans un onglet déjà ouvert sur la page : seul le « # » change, on recharge.
+	useEffect( () => {
+		const onHash = () => readLoginLink() && window.location.reload();
+		window.addEventListener( 'hashchange', onHash );
+		return () => window.removeEventListener( 'hashchange', onHash );
+	}, [] );
+
+	// Lien du mail ouvert dans un autre onglet : celui-ci se connecte aussi.
+	const identifiedRef = useRef( null );
+	useEffect( () => {
+		if ( listOnly ) {
+			return undefined;
+		}
+		const onStorage = async ( e ) => {
+			if ( e.key !== `resatable:${ slug }` || ! e.newValue || tokenRef.current === e.newValue ) {
+				return;
+			}
+			tokenRef.current = e.newValue;
+			try {
+				const data = await api.load( mj );
+				if ( data.me ) {
+					identifiedRef.current?.( { ...data, token: e.newValue } );
+				}
+			} catch {
+				// La page se mettra à jour à la prochaine action.
+			}
+		};
+		window.addEventListener( 'storage', onStorage );
+		return () => window.removeEventListener( 'storage', onStorage );
+	}, [ api, mj, slug, listOnly ] );
 
 	const openDetail = ( id ) => {
 		setDetailId( id );
@@ -280,6 +309,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 		tokenStore.set( slug, data.token );
 		apply( data );
 		setIdentifying( false );
+		setLinkError( null );
 		notify( `Bienvenue ${ data.me.pseudo } !`, 'success' );
 		const action = pending.current;
 		pending.current = null;
@@ -288,6 +318,8 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 			setTimeout( action, 0 );
 		}
 	};
+
+	identifiedRef.current = onIdentified;
 
 	const logout = () => {
 		forgetIdentity();
@@ -320,7 +352,8 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					{ me ? (
 						<>
 							<p>
-								Bienvenue <strong>{ me.pseudo }</strong> !
+								Bienvenue <strong>{ me.pseudo }</strong>
+								{ me.email && <span className="rt-muted"> ({ me.email })</span> } !
 							</p>
 							<button type="button" className="rt-link" onClick={ logout }>
 								Ce n’est pas moi
@@ -338,6 +371,8 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 						</>
 					) }
 				</div>
+
+				{ linkError && ! me && <p className="rt-banner rt-banner--warn">{ linkError }</p> }
 
 				{ me?.cancelled
 					?.filter( ( c ) => ! dismissed.includes( c.id ) )
@@ -478,6 +513,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 						api={ api }
 						mj={ gmLinkValid ? mj : '' }
 						gmContext={ gmContext }
+						link={ typeof identifying === 'string' ? identifying : '' }
 						onDone={ onIdentified }
 						onClose={ () => {
 							pending.current = null;

@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Install {
 
-	const DB_VERSION = '3';
+	const DB_VERSION = '4';
 
 	public static function activate(): void {
 		self::create_tables();
@@ -56,6 +56,7 @@ class Install {
 				settings longtext NOT NULL,
 				page_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				gm_token varchar(64) NOT NULL,
+				desk_token varchar(64) NOT NULL DEFAULT '',
 				status varchar(20) NOT NULL DEFAULT 'draft',
 				cap_released tinyint(1) NOT NULL DEFAULT 0,
 				purged_at datetime NULL,
@@ -132,6 +133,25 @@ class Install {
 				sent_at datetime NOT NULL,
 				PRIMARY KEY  (game_id,person_id,kind)
 			) $c;",
+			// Demandes de connexion par mail (empreintes seulement, effacées au bout de 2 jours).
+			"CREATE TABLE {$p}logins (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				event_id bigint(20) unsigned NOT NULL,
+				email varchar(190) NOT NULL,
+				pseudo varchar(100) NOT NULL DEFAULT '',
+				as_gm tinyint(1) NOT NULL DEFAULT 0,
+				token_hash varchar(64) NOT NULL,
+				request_hash varchar(64) NOT NULL DEFAULT '',
+				code_hash varchar(64) NOT NULL DEFAULT '',
+				tries int(11) NOT NULL DEFAULT 0,
+				created_at datetime NOT NULL,
+				expires_at datetime NOT NULL,
+				used_at datetime NULL,
+				PRIMARY KEY  (id),
+				KEY token_hash (token_hash),
+				KEY request_hash (request_hash),
+				KEY event_email (event_id,email)
+			) $c;",
 			"CREATE TABLE {$p}log (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				event_id bigint(20) unsigned NOT NULL,
@@ -146,6 +166,10 @@ class Install {
 		];
 
 		dbDelta( $tables );
+		// Événements créés avant l'accueil ⚡ : on leur donne un lien.
+		foreach ( $wpdb->get_col( "SELECT id FROM {$p}events WHERE desk_token = ''" ) as $id ) {
+			$wpdb->update( $p . 'events', [ 'desk_token' => wp_generate_password( 32, false ) ], [ 'id' => $id ] );
+		}
 		update_option( 'resatable_db_version', self::DB_VERSION );
 	}
 }

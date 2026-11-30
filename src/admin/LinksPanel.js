@@ -11,8 +11,8 @@ export function ticketingText( event ) {
 		'',
 		`Pour t’inscrire aux tables de jeu de rôle de ${ event.name }, rends-toi sur : ${ event.links.players }`,
 		'',
-		'Choisis un pseudo : il te servira à retrouver tes inscriptions, depuis n’importe quel appareil.',
-		'Tu as pris des billets pour d’autres personnes ? Transmets-leur ce lien : chacun·e s’inscrit avec son propre pseudo.',
+		'Identifie-toi avec ton mail : il te servira à retrouver tes inscriptions, depuis n’importe quel appareil.',
+		'Tu as pris des billets pour d’autres personnes ? Transmets-leur ce lien : chacun·e s’inscrit avec son propre mail.',
 		'Ton billet sera contrôlé à l’entrée.',
 	].join( '\n' );
 }
@@ -94,13 +94,15 @@ function PageStatus( { page, onCreatePage, busy } ) {
  * Onglet « Liens & Shortcodes » d'un événement enregistré.
  */
 export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = false } ) {
-	const confirmRegenerate = () => {
+	const confirmRegenerate = ( which ) => {
 		// eslint-disable-next-line no-alert
 		const ok = window.confirm(
-			'Générer un nouveau lien MJ ? L’ancien lien ne permettra plus de créer de table.'
+			which === 'desk'
+				? 'Générer un nouveau lien accueil ? L’ancien lien ne donnera plus accès à l’inscription rapide.'
+				: 'Générer un nouveau lien MJ ? L’ancien lien ne permettra plus de créer de table.'
 		);
 		if ( ok ) {
-			onRegenerate();
+			onRegenerate( which );
 		}
 	};
 
@@ -132,8 +134,16 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 						value={ event.links.gm }
 						help="Ce lien permet de créer des tables."
 					/>
-					<Button variant="tertiary" isDestructive onClick={ confirmRegenerate }>
+					<Button variant="tertiary" isDestructive onClick={ () => confirmRegenerate( 'gm' ) }>
 						Générer un nouveau lien MJ
+					</Button>
+					<CopyField
+						label="Lien accueil ⚡ (à ne donner qu’aux bénévoles de l’accueil)"
+						value={ event.links.desk }
+						help="Inscription rapide sur place, sans compte WordPress. Ce lien permet de gérer les réservations de tout le monde (sans voir les mails) : ne le partage pas."
+					/>
+					<Button variant="tertiary" isDestructive onClick={ () => confirmRegenerate( 'desk' ) }>
+						Générer un nouveau lien accueil
 					</Button>
 
 					<h2>Billetterie</h2>

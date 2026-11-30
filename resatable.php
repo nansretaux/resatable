@@ -30,6 +30,7 @@ require_once RESATABLE_DIR . 'includes/class-schedule.php';
 require_once RESATABLE_DIR . 'includes/class-catalog.php';
 require_once RESATABLE_DIR . 'includes/class-help.php';
 require_once RESATABLE_DIR . 'includes/class-people.php';
+require_once RESATABLE_DIR . 'includes/class-logins.php';
 require_once RESATABLE_DIR . 'includes/class-placement.php';
 require_once RESATABLE_DIR . 'includes/class-games.php';
 require_once RESATABLE_DIR . 'includes/class-mailer.php';
@@ -37,6 +38,7 @@ require_once RESATABLE_DIR . 'includes/class-cron.php';
 require_once RESATABLE_DIR . 'includes/class-dev-mail.php';
 require_once RESATABLE_DIR . 'includes/class-rest-admin.php';
 require_once RESATABLE_DIR . 'includes/class-rest-public.php';
+require_once RESATABLE_DIR . 'includes/class-rest-desk.php';
 require_once RESATABLE_DIR . 'includes/class-admin.php';
 require_once RESATABLE_DIR . 'includes/class-shortcode.php';
 
@@ -49,6 +51,7 @@ add_action(
 		Install::maybe_upgrade();
 		Rest_Admin::init();
 		Rest_Public::init();
+		Rest_Desk::init();
 		Mailer::init();
 		Cron::init();
 		Dev_Mail::init();

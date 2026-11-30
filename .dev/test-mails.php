@@ -10,6 +10,8 @@ use Resatable\Events;
 use Resatable\Mailer;
 use Resatable\Schedule;
 
+require_once WP_PLUGIN_DIR . '/resatable/.dev/helpers.php';
+
 $dir = Dev_Mail::dir();
 array_map( 'unlink', glob( "$dir/*.html" ) ?: [] );
 
@@ -54,8 +56,8 @@ global $wpdb;
 $mj      = $wpdb->get_var( $wpdb->prepare( 'SELECT gm_token FROM ' . Events::table( 'events' ) . ' WHERE id = %d', $ev['id'] ) );
 $state   = call( 'GET', $base );
 $by      = array_column( $state['games'], null, 'title' );
-$player  = call( 'POST', "$base/identify", [ 'pseudo' => 'Testeuse' ] )['token'];
-$gm      = call( 'POST', "$base/identify", [ 'pseudo' => 'Morgane', 'mj' => $mj ] )['token'];
+$player  = rt_login( 'demo', 'Testeuse' );
+$gm      = rt_login( 'demo', 'Morgane', true );
 $fdm     = $by['Fin du monde, saison 2']['id'];
 
 call( 'POST', "$base/games/$fdm/booking", null, $player );

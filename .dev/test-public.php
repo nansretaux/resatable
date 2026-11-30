@@ -6,6 +6,8 @@
 
 use Resatable\Events;
 
+require_once WP_PLUGIN_DIR . '/resatable/.dev/helpers.php';
+
 wp_set_current_user( 0 );
 $base = '/resatable/v1/public/events/demo';
 
@@ -35,14 +37,8 @@ foreach ( [ 'Le manoir des brumes', 'Intrigues à la cour', 'Néon & Chrome', 'F
 	echo "  $title : {$g['booked']}/{$g['players_max']} capacité {$g['capacity']} → {$g['fill']}\n";
 }
 
-show( 'identification invalide', call( 'POST', "$base/identify", [ 'pseudo' => 'x' ] ) );
-show( 'pseudo existant (casse ignorée)', call( 'POST', "$base/identify", [ 'pseudo' => 'pierre.l' ] ) );
-[ $st, $me ] = call( 'POST', "$base/identify", [ 'pseudo' => '  Alix  ' ] );
-show( 'nouvelle personne', [ $st, $me ] );
-$token = $me['token'];
-echo '  mail exposé à la personne : ' . var_export( $me['me']['email'], true ) . "\n";
-show( 'même pseudo, autre appareil → même jeton', [ 200, [ 'message' => var_export( call( 'POST', "$base/identify", [ 'pseudo' => 'ALIX' ] )[1]['token'] === $token, true ) ] ] );
-show( 'lien MJ invalide', call( 'POST', "$base/identify", [ 'pseudo' => 'Alix', 'mj' => 'faux' ] ) );
+// L'identification par mail est testée dans test-login.php.
+$token = rt_login( 'demo', 'Alix' );
 
 $id = fn( $t ) => $games[ $t ]['id'];
 show( 'inscription sans jeton', call( 'POST', "$base/games/{$id('Néon & Chrome')}/booking" ) );
@@ -68,7 +64,7 @@ Events::set_cap_released( $ev['id'], true );
 show( 'après levée manuelle', call( 'POST', "$base/games/{$id('Le dernier train')}/booking", null, $token ) );
 
 // MJ : Morgane passe par le lien MJ, et ne peut pas s'inscrire pendant sa propre table.
-[ , $m ] = call( 'POST', "$base/identify", [ 'pseudo' => 'Morgane' ] );
+$m = [ 'token' => rt_login( 'demo', 'Morgane' ) ];
 show( 'MJ s’inscrit pendant sa table', call( 'POST', "$base/games/{$id('La couronne brisée')}/booking", null, $m['token'] ) );
 show( 'MJ s’inscrit à sa propre table', call( 'POST', "$base/games/{$id('Le manoir des brumes')}/booking", null, $m['token'] ) );
 

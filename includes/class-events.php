@@ -139,6 +139,7 @@ class Events {
 			'links'              => $page_url ? [
 				'players' => $page_url,
 				'gm'      => add_query_arg( 'mj', $row->gm_token, $page_url ),
+				'desk'    => add_query_arg( 'accueil', $row->desk_token, $page_url ),
 			] : null,
 		];
 	}
@@ -188,6 +189,7 @@ class Events {
 			$ok = $wpdb->update( self::table( 'events' ), $row, [ 'id' => $id ] );
 		} else {
 			$row['gm_token']     = self::new_token();
+			$row['desk_token']   = self::new_token();
 			$row['cap_released'] = 0;
 			$row['created_at']   = $now;
 			$ok                  = $wpdb->insert( self::table( 'events' ), $row );
@@ -219,7 +221,7 @@ class Events {
 				)
 			);
 		}
-		foreach ( [ 'games', 'people', 'spaces', 'log' ] as $t ) {
+		foreach ( [ 'games', 'people', 'spaces', 'log', 'logins' ] as $t ) {
 			$wpdb->delete( self::table( $t ), [ 'event_id' => $id ] );
 		}
 		return (bool) $wpdb->delete( self::table( 'events' ), [ 'id' => $id ] );
@@ -328,12 +330,13 @@ class Events {
 		return $mode;
 	}
 
-	public static function regenerate_token( int $id ): ?array {
+	/** @param string $column gm_token (lien MJ) ou desk_token (lien accueil). */
+	public static function regenerate_token( int $id, string $column = 'gm_token' ): ?array {
 		global $wpdb;
 		if ( ! self::exists( $id ) ) {
 			return null;
 		}
-		$wpdb->update( self::table( 'events' ), [ 'gm_token' => self::new_token() ], [ 'id' => $id ] );
+		$wpdb->update( self::table( 'events' ), [ 'desk_token' === $column ? 'desk_token' : 'gm_token' => self::new_token() ], [ 'id' => $id ] );
 		return self::get( $id );
 	}
 
@@ -347,11 +350,19 @@ class Events {
 	}
 
 	public static function check_gm_token( int $id, string $token ): bool {
+		return self::check_token( 'gm_token', $id, $token );
+	}
+
+	public static function check_desk_token( int $id, string $token ): bool {
+		return self::check_token( 'desk_token', $id, $token );
+	}
+
+	private static function check_token( string $column, int $id, string $token ): bool {
 		global $wpdb;
 		if ( '' === $token ) {
 			return false;
 		}
-		$real = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT gm_token FROM ' . self::table( 'events' ) . ' WHERE id = %d', $id ) );
+		$real = (string) $wpdb->get_var( $wpdb->prepare( "SELECT {$column} FROM " . self::table( 'events' ) . ' WHERE id = %d', $id ) );
 		return '' !== $real && hash_equals( $real, $token );
 	}
 

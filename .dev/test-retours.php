@@ -9,6 +9,8 @@ use Resatable\Events;
 use Resatable\People;
 use Resatable\Shortcode;
 
+require_once WP_PLUGIN_DIR . '/resatable/.dev/helpers.php';
+
 function call( $method, $path, $body = null, $token = '' ) {
 	$r = new WP_REST_Request( $method, $path );
 	if ( null !== $body ) {
@@ -92,7 +94,7 @@ line( '6. état public', [ $state['event']['location_url'], $state['event']['col
 global $wpdb;
 $mj   = $wpdb->get_var( $wpdb->prepare( 'SELECT gm_token FROM ' . Events::table( 'events' ) . ' WHERE id = %d', $ev['id'] ) );
 $base = '/resatable/v1/public/events/test-retours';
-$gm   = fn( $p ) => call( 'POST', "$base/identify", [ 'pseudo' => $p, 'mj' => $mj ] )[1]['token'];
+$gm   = fn( $p ) => rt_login( 'test-retours', $p, true );
 $game = fn( $day, $start, $dur, $title = 'Partie' ) => [ 'title' => $title, 'universe' => 'Test', 'duration' => $dur, 'players_min' => 2, 'players_max' => 4, 'starts_at' => "$day $start" ];
 $why  = function ( $res ) {
 	$d = $res[1];
@@ -116,7 +118,7 @@ line( '8b. orga : Cave à 15h le jour 1', $why( $manual( 'Cave', $d1, '15:00' ) 
 line( '8c. orga : Grande salle à 11h', $why( $manual( 'Grande salle', $d1, '11:00' ) ) );
 
 // 9. Suppression de personnes.
-$player = call( 'POST', "$base/identify", [ 'pseudo' => 'Zoé' ] )[1]['token'];
+$player = rt_login( 'test-retours', 'Zoé' );
 $e      = Events::get( $ev['id'] );
 $e['status'] = 'open';
 Events::save( $e, $e['id'] );

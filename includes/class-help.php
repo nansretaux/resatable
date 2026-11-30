@@ -23,7 +23,7 @@ class Help {
 			'faq'             => [
 				[
 					'q' => 'Comment m’inscrire à une table ?',
-					'a' => 'Identifie-toi avec ton pseudo et ton mail, ouvre une table dans « Toutes les tables » puis clique sur « S’inscrire ». Tu reçois un mail de confirmation.',
+					'a' => 'Identifie-toi avec ton mail (un lien de connexion t’est envoyé), ouvre une table dans « Toutes les tables » puis clique sur « S’inscrire ». Tu reçois un mail de confirmation.',
 				],
 				[
 					'q' => 'Comment annuler mon inscription ?',
@@ -31,7 +31,7 @@ class Help {
 				],
 				[
 					'q' => 'Comment retrouver mes tables sur un autre appareil ?',
-					'a' => 'Identifie-toi avec le même mail : tu retrouves tes inscriptions et tes favoris.',
+					'a' => 'Identifie-toi avec le même mail : tu reçois un lien de connexion et tu retrouves tes inscriptions et tes favoris.',
 				],
 				[
 					'q' => 'Une table est « complète en ligne », que faire ?',

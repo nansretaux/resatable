@@ -45,6 +45,7 @@ class Cron {
 	public static function run(): void {
 		Mailer::send_reminders();
 		self::purge();
+		Logins::clean();
 	}
 
 	/**
@@ -79,6 +80,7 @@ class Cron {
 					$id
 				)
 			);
+			$wpdb->delete( Events::table( 'logins' ), [ 'event_id' => $id ] );
 			$wpdb->update( Events::table( 'events' ), [ 'purged_at' => current_time( 'mysql' ) ], [ 'id' => $id ] );
 			Log::add( (int) $id, 'RésaTable', 'data_purged' );
 			++$count;

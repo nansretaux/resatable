@@ -163,6 +163,14 @@ export function PeopleList( { board, mode, onBoard, onEdit } ) {
 		}
 	};
 
+	const addEmail = ( p ) => {
+		// eslint-disable-next-line no-alert
+		const email = window.prompt( `Mail de ${ p.pseudo } ? Un lien vers son espace lui sera envoyé.`, p.email );
+		if ( email && email.trim() && email.trim() !== p.email ) {
+			act( () => updatePerson( event.id, p.id, { email: email.trim() } ) );
+		}
+	};
+
 	const remove = ( p ) => {
 		const n = p.bookings.length;
 		const extra = n ? ` Ses ${ n } inscription${ n > 1 ? 's seront retirées' : ' sera retirée' }.` : '';
@@ -182,6 +190,7 @@ export function PeopleList( { board, mode, onBoard, onEdit } ) {
 			email: ( p ) => p.email || '~', // Les personnes sans mail à la fin.
 			games: ( p ) => ( mode === 'gm' ? p.gm_games : p.bookings ).length,
 			gm: ( p ) => ( p.is_gm ? 1 : 0 ),
+			quick: ( p ) => ( p.email ? 1 : 0 ), // Les ⚡ d'abord.
 		},
 		{ key: 'pseudo', dir: 'asc' }
 	);
@@ -217,6 +226,7 @@ export function PeopleList( { board, mode, onBoard, onEdit } ) {
 				<thead>
 					<tr>
 						{ head( 'Pseudo', 'pseudo' ) }
+						{ head( '⚡', 'quick' ) }
 						{ head( 'Mail', 'email' ) }
 						{ head( mode === 'gm' ? 'Tables menées' : 'Inscriptions', 'games' ) }
 						{ mode === 'players' && head( 'MJ', 'gm' ) }
@@ -226,7 +236,7 @@ export function PeopleList( { board, mode, onBoard, onEdit } ) {
 				<tbody>
 					{ list.length === 0 && (
 						<tr>
-							<td colSpan={ 5 }>Personne pour l’instant.</td>
+							<td colSpan={ 6 }>Personne pour l’instant.</td>
 						</tr>
 					) }
 					{ list.map( ( p ) => (
@@ -234,7 +244,13 @@ export function PeopleList( { board, mode, onBoard, onEdit } ) {
 							<td>
 								<strong>{ p.pseudo }</strong>
 							</td>
-							<td>{ p.email ? <a href={ `mailto:${ p.email }` }>{ p.email }</a> : <span className="rt-hint">sans mail</span> }</td>
+							<td>{ ! p.email && <span title="Sans mail : pas de confirmation ni de rappel">⚡</span> }</td>
+							<td>
+								{ p.email ? <a href={ `mailto:${ p.email }` }>{ p.email }</a> : <span className="rt-hint">sans mail</span> }{ ' ' }
+								<Button variant="link" disabled={ busy } onClick={ () => addEmail( p ) }>
+									{ p.email ? 'Changer' : 'Ajouter un mail' }
+								</Button>
+							</td>
 							<td>{ gameLinks( mode === 'gm' ? p.gm_games : p.bookings ) }</td>
 							{ mode === 'players' && (
 								<td>

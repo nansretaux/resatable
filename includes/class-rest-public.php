@@ -38,10 +38,19 @@ class Rest_Public {
 		);
 		register_rest_route(
 			self::NS,
-			$base . '/identify',
+			$base . '/login',
 			[
 				'methods'             => 'POST',
-				'callback'            => [ self::class, 'identify' ],
+				'callback'            => [ self::class, 'login' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
+			$base . '/login/verify',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ self::class, 'verify' ],
 				'permission_callback' => $open,
 			]
 		);
@@ -106,7 +115,7 @@ class Rest_Public {
 	 *
 	 * @return array|WP_Error
 	 */
-	private static function event( WP_REST_Request $r ) {
+	public static function event( WP_REST_Request $r ) {
 		$event = Events::get_by_slug( (string) $r['slug'] );
 		if ( ! $event ) {
 			return new WP_Error( 'not_found', 'Événement introuvable.', [ 'status' => 404 ] );
@@ -175,27 +184,47 @@ class Rest_Public {
 		return self::state( $event, self::person( $event, $r ), (string) $r->get_param( 'mj' ) );
 	}
 
-	public static function identify( WP_REST_Request $r ) {
+	/** Étape 1 : mail (et pseudo si le mail est inconnu). Répond « pseudo » ou « sent ». */
+	public static function login( WP_REST_Request $r ) {
 		$event = self::event( $r );
 		if ( is_wp_error( $event ) ) {
 			return $event;
 		}
-		if ( ! self::rate_limit( 'identify', 300 ) ) {
+		if ( ! self::rate_limit( 'login', 300 ) ) {
 			return new WP_Error( 'too_many', 'Trop de tentatives, réessaie dans quelques minutes.', [ 'status' => 429 ] );
 		}
-
 		$mj = (string) $r->get_param( 'mj' );
 		if ( '' !== $mj && ! Events::check_gm_token( (int) $event['id'], $mj ) ) {
 			return new WP_Error( 'invalid_gm_link', 'Ce lien MJ n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
 		}
+		$result = Logins::request( $event, (string) $r->get_param( 'email' ), (string) $r->get_param( 'pseudo' ), '' !== $mj );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		$response = new WP_REST_Response( $result );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
 
-		$person = People::identify( (int) $event['id'], (string) $r->get_param( 'pseudo' ), '' !== $mj );
+	/** Étape 2 : lien du mail (token) ou code à 4 chiffres (request + code). Renvoie la page avec le jeton. */
+	public static function verify( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		if ( ! self::rate_limit( 'verify', 300 ) ) {
+			return new WP_Error( 'too_many', 'Trop de tentatives, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+		}
+		$pseudo = (string) $r->get_param( 'pseudo' );
+		$token  = (string) $r->get_param( 'token' );
+		$person = '' !== $token
+			? Logins::verify_token( $event, $token, $pseudo )
+			: Logins::verify_code( $event, (string) $r->get_param( 'request' ), (string) $r->get_param( 'code' ), $pseudo );
 		if ( is_wp_error( $person ) ) {
 			return $person;
 		}
-
-		$response = self::state( $event, $person, $mj );
-		$data     = $response->get_data();
+		$response      = self::state( $event, $person );
+		$data          = $response->get_data();
 		$data['token'] = $person->token;
 		$response->set_data( $data );
 		return $response;

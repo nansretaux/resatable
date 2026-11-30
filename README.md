@@ -88,9 +88,23 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
 
 ### Identification
 
-Il n'y a ni compte ni mot de passe. Chaque personne choisit un **pseudo**, qui lui sert d'identifiant : retaper le même pseudo, sur n'importe quel appareil, retrouve ses tables. Le navigateur le retient ensuite. Le lien MJ donne en plus le droit de créer des tables.
+Il n'y a pas de mot de passe. Chaque personne donne son **mail**, puis un **pseudo** la première fois. Elle reçoit un mail avec un lien de connexion (utilisable une fois, pendant 24 h) et un code à 4 chiffres (15 min) à taper si le mail est lu sur un autre appareil. Le compte n'est créé qu'une fois le mail vérifié.
 
-C'est simple, mais ce n'est pas sécurisé : quelqu'un qui connaît un pseudo peut agir à la place de cette personne. Ce compromis convient à un événement entre passionné·es où les billets sont contrôlés à l'entrée. Ce n'est pas adapté si les places en ligne sont très disputées.
+Le navigateur retient ensuite la personne. Sur un autre appareil, le même mail suffit : un nouveau lien est envoyé. Un mail correspond à une seule personne par événement. Le lien MJ donne en plus le droit de créer des tables.
+
+**L'envoi des mails est donc indispensable** : voir [Faire partir les mails correctement](#faire-partir-les-mails-correctement-smtp).
+
+### Accueil ⚡ (inscription rapide sur place)
+
+Le **lien accueil**, dans « Liens & Shortcodes », est à donner aux bénévoles du point accueil. Sans compte WordPress, il permet :
+
+- d'ajouter une personne avec un pseudo, le mail étant facultatif ;
+- de l'inscrire à des tables, y compris sur les places gardées par le plafond, dans la limite du maximum de la table ;
+- d'annuler ses inscriptions.
+
+Une personne sans mail est signalée par ⚡ : elle ne reçoit rien, doit noter ses réservations et passe par l'accueil pour annuler. Si elle donne un mail, elle reçoit un lien vers son espace.
+
+Ce lien donne accès aux réservations de tout le monde (pas aux mails). On peut en générer un nouveau à tout moment.
 
 ## Billetterie (HelloAsso ou autre)
 
@@ -98,16 +112,16 @@ RésaTable ne se connecte pas à la billetterie et ne compte pas les billets. Le
 
 1. Copier le **texte pour la billetterie** proposé dans « Liens & Shortcodes ». Il contient le lien joueureuses.
 2. Le coller dans le message que reçoivent les acheteur·ses après leur commande. Selon les options de votre formulaire HelloAsso, ce peut être le message de confirmation ou un champ d'informations complémentaires.
-3. Les acheteur·ses transmettent le lien aux personnes pour qui ils ou elles ont pris des billets. Chaque personne s'inscrit avec son propre pseudo.
+3. Les acheteur·ses transmettent le lien aux personnes pour qui ils ou elles ont pris des billets. Chaque personne s'inscrit avec son propre mail.
 4. Les billets sont contrôlés à l'entrée, le jour J.
 
 ## Mails et rappels
 
 ### Qui reçoit des mails
 
-L'identification ne demande pas de mail. Les mails partent donc seulement :
+Les mails partent :
 
-- aux personnes dont les orgas ont saisi le mail dans le tableau de bord : confirmations, changements d'horaire, annulations, rappels ;
+- à toutes les personnes qui ont un mail : connexion, confirmations, changements d'horaire, annulations, rappels. Les personnes ⚡ ajoutées sans mail ne reçoivent rien ;
 - aux orgas : messages du formulaire de contact, et mail de test (bouton dans « Options »).
 
 Les rappels se règlent dans « Options » : 1 semaine, 24 h et/ou 2 h avant, séparément pour les MJ et pour les joueureuses.
@@ -135,7 +149,8 @@ RésaTable enregistre :
 - les inscriptions et les favoris ;
 - les tables créées ;
 - un journal des actions ;
-- les mails saisis par les orgas.
+- les mails donnés par les participant·es ou saisis par les orgas ;
+- les demandes de connexion (mail, pseudo et empreintes des codes), effacées au bout de 2 jours.
 
 Les messages du formulaire de contact ne sont pas enregistrés : ils sont seulement envoyés par mail aux orgas.
 
@@ -190,6 +205,8 @@ Les scripts de test sont dans [.dev/](.dev/). On les lance dans WordPress, aprè
 ```sh
 npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-public.php
 ```
+
+En local, aucun mail ne part : ils sont enregistrés en fichiers HTML dans `wp-content/uploads/resatable-mails/`. C'est là qu'on trouve le lien et le code de connexion.
 
 Pour reproduire un vrai site en local (autres extensions, thème, médias), ajoutez des `mappings` dans un fichier `.wp-env.override.json`. Ce fichier n'est pas versionné.
 

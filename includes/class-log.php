@@ -27,8 +27,14 @@ class Log {
 		);
 	}
 
-	/** Nom affiché pour une action faite depuis l'admin. */
+	/** Remplace le nom de l'orga pendant une action de l'accueil. */
+	public static string $actor = '';
+
+	/** Nom affiché pour une action faite depuis l'admin ou l'accueil. */
 	public static function orga(): string {
+		if ( '' !== self::$actor ) {
+			return self::$actor;
+		}
 		$user = wp_get_current_user();
 		return 'Orga : ' . ( $user && $user->exists() ? $user->display_name : 'inconnu·e' );
 	}
