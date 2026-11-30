@@ -1,4 +1,5 @@
 import { useState } from '@wordpress/element';
+import { Modal, IconFilter } from './ui';
 import { dayShort, eventDayOf } from './format';
 
 export const EMPTY_FILTERS = {
@@ -12,6 +13,7 @@ export const EMPTY_FILTERS = {
 	universe: '',
 	almostOnly: false,
 	hideFull: false,
+	favOnly: false,
 };
 
 // Seules les valeurs présentes dans les tables sont proposées (« Nuit » n'apparaît que s'il y a des tables après minuit).
@@ -85,7 +87,7 @@ const normalize = ( s ) =>
 		.normalize( 'NFD' )
 		.replace( /[̀-ͯ]/g, '' );
 
-export function applyFilters( games, f, days ) {
+export function applyFilters( games, f, days, favorites = [] ) {
 	const q = normalize( f.q.trim() );
 	return games.filter( ( g ) => {
 		if ( q && ! normalize( `${ g.title } ${ g.universe } ${ g.gm.pseudo }` ).includes( q ) ) {
@@ -112,6 +114,9 @@ export function applyFilters( games, f, days ) {
 		if ( f.universe && g.universe !== f.universe ) {
 			return false;
 		}
+		if ( f.favOnly && ! favorites.includes( g.id ) ) {
+			return false;
+		}
 		if ( f.almostOnly && g.fill !== 'almost' ) {
 			return false;
 		}
@@ -132,7 +137,8 @@ export function countFilters( f ) {
 		f.themes.length +
 		( f.universe ? 1 : 0 ) +
 		( f.almostOnly ? 1 : 0 ) +
-		( f.hideFull ? 1 : 0 )
+		( f.hideFull ? 1 : 0 ) +
+		( f.favOnly ? 1 : 0 )
 	);
 }
 
@@ -172,7 +178,17 @@ function Switch( { label, checked, onChange } ) {
 	);
 }
 
-export function Filters( { filters, onChange, games, days, catalog, shown } ) {
+/** Pastille à bascule (filtres rapides). */
+function Toggle( { label, on, onClick } ) {
+	return (
+		<button type="button" className={ `rt-chip${ on ? ' is-on' : '' }` } aria-pressed={ on } onClick={ onClick }>
+			{ label }
+		</button>
+	);
+}
+
+/** withFavorites : personne identifiée (sinon le filtre « Favoris » n'a pas de sens). */
+export function Filters( { filters, onChange, games, days, catalog, shown, withFavorites = false } ) {
 	const [ open, setOpen ] = useState( false );
 	const set = ( patch ) => onChange( { ...filters, ...patch } );
 	const active = countFilters( filters );
@@ -198,15 +214,48 @@ export function Filters( { filters, onChange, games, days, catalog, shown } ) {
 				<button
 					type="button"
 					className={ `rt-btn rt-btn--ghost${ active ? ' has-count' : '' }` }
-					aria-expanded={ open }
-					onClick={ () => setOpen( ! open ) }
+					aria-haspopup="dialog"
+					onClick={ () => setOpen( true ) }
 				>
-					Filtres{ active ? ` (${ active })` : '' }
+					<IconFilter /> Filtres{ active ? ` (${ active })` : '' }
 				</button>
+			</div>
+			<div className="rt-quick">
+				{ days.length > 1 &&
+					days.map( ( d ) => (
+						<Toggle
+							key={ d.date }
+							label={ dayShort( d.date ) }
+							on={ filters.days.includes( d.date ) }
+							onClick={ () =>
+								set( { days: filters.days.includes( d.date ) ? filters.days.filter( ( x ) => x !== d.date ) : [ ...filters.days, d.date ] } )
+							}
+						/>
+					) ) }
+				<Toggle label="🪑Places restantes" on={ filters.hideFull } onClick={ () => set( { hideFull: ! filters.hideFull } ) } />
+				{ withFavorites && <Toggle label="⭐Favoris" on={ filters.favOnly } onClick={ () => set( { favOnly: ! filters.favOnly } ) } /> }
 			</div>
 
 			{ open && (
-				<div className="rt-filters__panel">
+				<Modal
+					title="Filtres"
+					onClose={ () => setOpen( false ) }
+					footer={
+						<div className="rt-filters__foot">
+							<button
+								type="button"
+								className="rt-btn rt-btn--ghost"
+								disabled={ ! active && ! filters.q }
+								onClick={ () => onChange( EMPTY_FILTERS ) }
+							>
+								Tout effacer
+							</button>
+							<button type="button" className="rt-btn rt-btn--primary" onClick={ () => setOpen( false ) }>
+								Voir { shown } table{ shown > 1 ? 's' : '' }
+							</button>
+						</div>
+					}
+				>
 					<Chips
 						label="Jour"
 						options={ days.map( ( d ) => ( { id: d.date, label: dayShort( d.date ) } ) ) }
@@ -214,7 +263,7 @@ export function Filters( { filters, onChange, games, days, catalog, shown } ) {
 						onChange={ ( v ) => set( { days: v } ) }
 					/>
 					<Chips
-						label="Horaire"
+						label="Horaires"
 						options={ keep( SLOTS, ( g ) => slotOf( g.starts_at ) ) }
 						value={ filters.slots }
 						onChange={ ( v ) => set( { slots: v } ) }
@@ -226,16 +275,24 @@ export function Filters( { filters, onChange, games, days, catalog, shown } ) {
 						onChange={ ( v ) => set( { durations: v } ) }
 					/>
 					<Chips
+						label="🪑Places restantes"
+						options={ keep( SPOTS, spotsOf ) }
+						value={ filters.spots }
+						onChange={ ( v ) => set( { spots: v } ) }
+					/>
+					{ withFavorites && (
+						<fieldset className="rt-filter">
+							<legend>⭐Favoris</legend>
+							<div className="rt-chips">
+								<Toggle label="Seulement mes favoris" on={ filters.favOnly } onClick={ () => set( { favOnly: ! filters.favOnly } ) } />
+							</div>
+						</fieldset>
+					) }
+					<Chips
 						label="Joueureuses max"
 						options={ keep( SIZES, ( g ) => sizeOf( g.players_max ) ) }
 						value={ filters.sizes }
 						onChange={ ( v ) => set( { sizes: v } ) }
-					/>
-					<Chips
-						label="Places restantes"
-						options={ keep( SPOTS, spotsOf ) }
-						value={ filters.spots }
-						onChange={ ( v ) => set( { spots: v } ) }
 					/>
 					<Chips
 						label="Thèmes"
@@ -268,20 +325,7 @@ export function Filters( { filters, onChange, games, days, catalog, shown } ) {
 							onChange={ ( v ) => set( { hideFull: v } ) }
 						/>
 					</div>
-					<div className="rt-filters__foot">
-						<button
-							type="button"
-							className="rt-btn rt-btn--ghost"
-							disabled={ ! active && ! filters.q }
-							onClick={ () => onChange( EMPTY_FILTERS ) }
-						>
-							Tout effacer
-						</button>
-						<button type="button" className="rt-btn rt-btn--primary" onClick={ () => setOpen( false ) }>
-							Voir { shown } table{ shown > 1 ? 's' : '' }
-						</button>
-					</div>
-				</div>
+				</Modal>
 			) }
 		</div>
 	);

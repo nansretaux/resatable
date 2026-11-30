@@ -5,29 +5,20 @@ import GameForm from './GameForm';
 import Help from './Help';
 import Hero from './Hero';
 import Identify from './Identify';
-import { GameCard, GameDetail, GameMini } from './Games';
+import Planning from './Planning';
+import { GameCard, GameDetail } from './Games';
 import { EMPTY_FILTERS, Filters, applyFilters } from './Filters';
 import { dayLong, dayShort, eventDayOf, hour } from './format';
 
-function Section( { title, id, children } ) {
+function Section( { title, id, action, children } ) {
 	return (
 		<section className="rt-section" id={ id }>
-			<h2 className="rt-h2">{ title }</h2>
+			<div className="rt-section__head">
+				<h2 className="rt-h2">{ title }</h2>
+				{ action }
+			</div>
 			{ children }
 		</section>
-	);
-}
-
-function MiniList( { games, days, onOpen, onEdit, onCancel, empty } ) {
-	if ( ! games.length ) {
-		return empty;
-	}
-	return (
-		<div className="rt-minis">
-			{ games.map( ( g ) => (
-				<GameMini key={ g.id } game={ g } days={ days } onOpen={ onOpen } onEdit={ onEdit } onCancel={ onCancel } />
-			) ) }
-		</div>
 	);
 }
 
@@ -188,9 +179,10 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 
 	const myGmGames = me ? games.filter( ( g ) => g.gm.id === me.id ) : [];
 	const myBookings = me ? games.filter( ( g ) => isBooked( g.id ) ) : [];
-	const myFavorites = me ? games.filter( ( g ) => isFavorite( g.id ) ) : [];
 
-	const shown = applyFilters( games, filters, days );
+	// Le filtre « Favoris » ne vaut que pour une personne identifiée.
+	const activeFilters = me ? filters : { ...filters, favOnly: false };
+	const shown = applyFilters( games, activeFilters, days, me?.favorites );
 	const byDay = days
 		.map( ( d ) => ( { date: d.date, games: shown.filter( ( g ) => eventDayOf( g.starts_at, days ) === d.date ) } ) )
 		.filter( ( d ) => d.games.length );
@@ -200,7 +192,8 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 	const allTables = ( interactive ) => (
 		<Section title="Toutes les tables" id={ `rt-all-${ slug }` }>
 			<Filters
-				filters={ filters }
+				filters={ activeFilters }
+				withFavorites={ interactive && !! me }
 				onChange={ setFilters }
 				games={ games }
 				days={ days }
@@ -224,7 +217,6 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 							<GameCard
 								key={ g.id }
 								game={ g }
-								days={ days }
 								catalog={ catalog }
 								favorite={ interactive && isFavorite( g.id ) }
 								booked={ interactive && isBooked( g.id ) }
@@ -242,7 +234,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 		return (
 			<ThemeVars.Provider value={ themeVars }>
 				<div className="rt-scope rt-app rt-app--list" style={ themeVars }>
-					<Hero event={ event } />
+					<Hero event={ event } count={ games.length } />
 					{ allTables( false ) }
 				</div>
 			</ThemeVars.Provider>
@@ -346,7 +338,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					</p>
 				) }
 
-				<Hero event={ event } />
+				<Hero event={ event } count={ games.length } />
 
 				<div className="rt-welcome">
 					{ me ? (
@@ -410,51 +402,28 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					<p className="rt-banner rt-banner--warn">Les inscriptions sont fermées.</p>
 				) }
 
-				{ gmContext && (
-					<Section title="Mes tables comme MJ">
-						{ me ? (
-							<>
-								<MiniList
-									games={ myGmGames }
-									days={ days }
-									onOpen={ openDetail }
-									onEdit={ openEdit }
-									onCancel={ askCancel }
-									empty={ null }
-								/>
-								<button type="button" className="rt-btn rt-btn--primary" onClick={ openCreate }>
-									Créer ma table
-								</button>
-							</>
-						) : (
-							emptyNote( 'Identifie-toi pour créer une table.' )
-						) }
-					</Section>
-				) }
-
-				<Section title={ gmContext ? 'Mes tables comme joueureuse' : 'Mes tables' }>
-					{ me ? (
-						<>
-							<MiniList games={ myBookings } days={ days } onOpen={ openDetail } empty={ null } />
-							<button type="button" className="rt-btn rt-btn--ghost" onClick={ scrollToAll }>
-								Réserver une table
+				<Section
+					title="Mes tables"
+					action={
+						me &&
+						gmContext && (
+							<button type="button" className="rt-btn rt-btn--secondary" onClick={ openCreate }>
+								Créer une table
 							</button>
-						</>
-					) : (
-						emptyNote( 'Identifie-toi pour choisir une table.' )
+						)
+					}
+				>
+					{ ! me && emptyNote( gmContext ? 'Identifie-toi pour créer une table ou t’inscrire.' : 'Identifie-toi pour choisir une table.' ) }
+					{ me && myBookings.length + myGmGames.length > 0 && (
+						<Planning played={ myBookings } led={ myGmGames } days={ days } onOpen={ openDetail } />
 					) }
-				</Section>
-
-				<Section title="Mes tables favorites">
-					{ me ? (
-						<MiniList
-							games={ myFavorites }
-							days={ days }
-							onOpen={ openDetail }
-							empty={ emptyNote( 'Clique sur les ☆ des tables proposées.' ) }
-						/>
-					) : (
-						emptyNote( 'Identifie-toi pour mettre des tables en favori.' )
+					{ me && myBookings.length + myGmGames.length === 0 && (
+						<p className="rt-empty">
+							Rien de prévu pour l’instant.{ ' ' }
+							<button type="button" className="rt-link" onClick={ scrollToAll }>
+								Voir les tables
+							</button>
+						</p>
 					) }
 				</Section>
 

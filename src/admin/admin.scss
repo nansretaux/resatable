@@ -114,6 +114,16 @@
 		}
 	}
 
+	.rt-preview__slot {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: 8px;
+		padding: 10px 14px;
+		border-radius: 12px;
+		font-size: 13px;
+		line-height: 1.4;
+	}
+
 	.rt-preview__h2 {
 		letter-spacing: 0.04em;
 		text-transform: uppercase;

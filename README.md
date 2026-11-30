@@ -40,7 +40,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
 **Pour les joueureuses (lien public)**
 
 - Rechercher et filtrer les tables : jour, moment de la journée, durée, nombre de joueureuses, thèmes, univers, places restantes.
-- Mettre des tables en favori, s'inscrire, se désinscrire. « Mes tables » et « Mes tables favorites » s'affichent en haut de la page.
+- Mettre des tables en favori, s'inscrire, se désinscrire. « Mes tables » affiche son planning en haut de la page, tables jouées et tables menées ensemble. Les favoris se retrouvent avec le filtre « ⭐Favoris ».
 - On ne peut pas s'inscrire à deux tables qui se chevauchent, et un·e MJ ne peut pas s'inscrire pendant sa propre table.
 - Un bandeau prévient quand une table où l'on était inscrit·e a été annulée.
 

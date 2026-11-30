@@ -80,7 +80,7 @@ class Mailer {
 			sprintf( 'Ta table « %s » est créée', $game->title ),
 			sprintf( 'Ta table « %s » est créée !', $game->title ),
 			'<p>' . esc_html( sprintf( 'Bonjour %s,', $game->gm_pseudo ) ) . '</p><p>' . esc_html( $intro ) . '</p>' . self::details( $event, $game )
-				. '<p>Tu peux la modifier ou l’annuler depuis la page de réservation, section « Mes tables comme MJ ».</p>',
+				. '<p>Tu peux la modifier ou l’annuler depuis la page de réservation, section « Mes tables » : clique sur ta table.</p>',
 			self::game_url( $event, $game_id )
 		);
 	}

@@ -9,6 +9,32 @@ import {
 /** Couleurs de l'événement, à reporter sur les popups (rendues hors de la page). */
 export const ThemeVars = createContext( {} );
 
+const svg = {
+	viewBox: '0 0 24 24',
+	fill: 'none',
+	stroke: 'currentColor',
+	strokeWidth: 2,
+	strokeLinecap: 'round',
+	strokeLinejoin: 'round',
+	'aria-hidden': true,
+	focusable: 'false',
+};
+export const IconFilter = () => (
+	<svg { ...svg } width="18" height="18">
+		<path d="M4 7h16M7 12h10M10 17h4" />
+	</svg>
+);
+const IconClose = () => (
+	<svg { ...svg } width="22" height="22">
+		<path d="M6 6l12 12M18 6L6 18" />
+	</svg>
+);
+const IconStar = ( { on } ) => (
+	<svg { ...svg } width="24" height="24" strokeWidth={ 1.8 } fill={ on ? 'currentColor' : 'none' }>
+		<path d="M12 3l2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z" />
+	</svg>
+);
+
 // Seule la popup du dessus réagit à Échap.
 const stack = [];
 
@@ -57,7 +83,7 @@ export function Modal( { title, onClose, children, footer, className = '' } ) {
 				<div className="rt-modal__head">
 					<h2>{ title }</h2>
 					<button type="button" className="rt-icon-btn" aria-label="Fermer" onClick={ onClose }>
-						✕
+						<IconClose />
 					</button>
 				</div>
 				<div className="rt-modal__body">{ children }</div>
@@ -102,7 +128,7 @@ export function Star( { on, onClick, title } ) {
 				onClick();
 			} }
 		>
-			{ on ? '★' : '☆' }
+			<IconStar on={ on } />
 		</button>
 	);
 }

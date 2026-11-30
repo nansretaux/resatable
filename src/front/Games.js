@@ -1,6 +1,6 @@
 import { useState } from '@wordpress/element';
 import { Confirm, Modal, Star } from './ui';
-import { FILL, dayLong, dayShort, duration, eventDayOf, hour } from './format';
+import { FILL, dayLong, duration, eventDayOf, hour } from './format';
 
 export function FillBadge( { game } ) {
 	const fill = FILL[ game.fill ];
@@ -15,34 +15,31 @@ export function FillBadge( { game } ) {
 	);
 }
 
-function when( game, days ) {
-	return `${ dayShort( eventDayOf( game.starts_at, days ) ) } · ${ hour( game.starts_at ) }–${ hour( game.ends_at ) }`;
+/** « 3 places restantes » ; places réservables en ligne, comme le bouton d'inscription. */
+function seatsLabel( game ) {
+	if ( game.fill === 'full' || game.fill === 'full_online' ) {
+		return FILL[ game.fill ].label;
+	}
+	const left = Math.max( 0, game.capacity - game.booked );
+	return left === 1 ? '1 place restante' : `${ left } places restantes`;
 }
 
-/**
- * Version courte des sections « Mes tables » : titre, univers, date, horaire, durée.
- * Pour ses propres tables, le ou la MJ a deux icônes : modifier et annuler.
- */
-export function GameMini( { game, days, onOpen, onEdit, onCancel } ) {
+/** Une barre par place (une barre continue au-delà de 12 places). */
+export function Seats( { game } ) {
+	const tone = FILL[ game.fill ].tone;
+	if ( game.players_max > 12 ) {
+		return (
+			<div className={ `rt-seats rt-seats--${ tone }` } aria-hidden="true">
+				<span className="is-on" style={ { flex: game.booked } } />
+				<span style={ { flex: Math.max( 0, game.players_max - game.booked ) } } />
+			</div>
+		);
+	}
 	return (
-		<div className="rt-mini">
-			<button type="button" className="rt-mini__main" onClick={ () => onOpen( game.id ) }>
-				<span className="rt-mini__title">{ game.title }</span>
-				{ game.universe && <span className="rt-mini__universe">{ game.universe }</span> }
-				<span className="rt-mini__when">
-					{ when( game, days ) } ({ duration( game.duration ) })
-				</span>
-			</button>
-			{ onEdit && (
-				<div className="rt-mini__actions">
-					<button type="button" className="rt-icon-btn" aria-label={ `Modifier « ${ game.title } »` } title="Modifier" onClick={ () => onEdit( game ) }>
-						✎
-					</button>
-					<button type="button" className="rt-icon-btn rt-icon-btn--danger" aria-label={ `Annuler « ${ game.title } »` } title="Annuler la table" onClick={ () => onCancel( game ) }>
-						🗑
-					</button>
-				</div>
-			) }
+		<div className={ `rt-seats rt-seats--${ tone }` } aria-hidden="true">
+			{ Array.from( { length: game.players_max }, ( _, i ) => (
+				<span key={ i } className={ i < game.booked ? 'is-on' : '' } />
+			) ) }
 		</div>
 	);
 }
@@ -51,7 +48,7 @@ export function GameMini( { game, days, onOpen, onEdit, onCancel } ) {
  * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
  * et montre le début de la description à la place.
  */
-export function GameCard( { game, days, catalog, favorite, booked, onOpen, onFavorite } ) {
+export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite } ) {
 	const readOnly = ! onOpen;
 	const themes = game.themes
 		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
@@ -64,6 +61,15 @@ export function GameCard( { game, days, catalog, favorite, booked, onOpen, onFav
 			onClick={ readOnly ? undefined : () => onOpen( game.id ) }
 		>
 			<div className="rt-card__top">
+				<div>
+					<div className="rt-card__hour">{ hour( game.starts_at ) }</div>
+					<div className="rt-card__until">
+						jusqu’à { hour( game.ends_at ) }, { duration( game.duration ) }
+					</div>
+				</div>
+				{ ! readOnly && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
+			</div>
+			<div>
 				<h3 className="rt-card__title">
 					{ readOnly ? (
 						game.title
@@ -73,28 +79,24 @@ export function GameCard( { game, days, catalog, favorite, booked, onOpen, onFav
 						</button>
 					) }
 				</h3>
-				{ ! readOnly && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
+				<p className="rt-card__sub">
+					{ game.universe && `${ game.universe }, ` }MJ { game.gm.pseudo }
+				</p>
 			</div>
-			<p className="rt-card__sub">
-				{ game.universe && <span>{ game.universe }</span> }
-				<span>MJ : { game.gm.pseudo }</span>
-			</p>
-			<p className="rt-card__when">
-				{ when( game, days ) } · { duration( game.duration ) }
-			</p>
 			{ readOnly && game.description && <p className="rt-card__desc">{ game.description }</p> }
-			{ themes.length > 0 && (
-				<ul className="rt-tags">
-					{ themes.map( ( t ) => (
-						<li key={ t } className="rt-tag">
-							{ t }
-						</li>
-					) ) }
-				</ul>
-			) }
+			{ themes.length > 0 && <p className="rt-card__themes">{ themes.join( ', ' ) }</p> }
 			<div className="rt-card__bottom">
-				{ game.ended ? <span className="rt-muted">Partie terminée</span> : <FillBadge game={ game } /> }
-				{ booked && <span className="rt-badge-ok">Inscrit·e ✓</span> }
+				{ game.ended ? (
+					<span className="rt-muted">Partie terminée</span>
+				) : (
+					<>
+						<Seats game={ game } />
+						<div className="rt-card__fill">
+							<span>{ seatsLabel( game ) }</span>
+							{ booked && <span className="rt-badge-ok">Inscrit·e ✓</span> }
+						</div>
+					</>
+				) }
 			</div>
 		</article>
 	);
@@ -218,6 +220,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 		<Modal
 			title={ game.title }
 			onClose={ onClose }
+			className="rt-modal--full"
 			footer={
 				<BookingArea
 					game={ game }
@@ -243,25 +246,31 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 
 				<dl className="rt-facts">
 					<div>
-						<dt>Quand</dt>
+						<dt>{ dayLong( day ) }</dt>
 						<dd>
-							{ dayLong( day ) }, { hour( game.starts_at ) }–{ hour( game.ends_at ) } ({ duration( game.duration ) })
+							{ hour( game.starts_at ) } à { hour( game.ends_at ) } ({ duration( game.duration ) })
 						</dd>
 					</div>
 					<div>
-						<dt>Où</dt>
-						<dd>
-							{ game.space.name }, table n°{ game.spot }
+						<dt>
+							{ game.space.name }
 							{ game.space.location && ` (${ game.space.location })` }
-						</dd>
-					</div>
-					<div>
-						<dt>Joueureuses</dt>
-						<dd>
-							de { game.players_min } à { game.players_max } · <FillBadge game={ game } />
-						</dd>
+						</dt>
+						<dd>Table n°{ game.spot }</dd>
 					</div>
 				</dl>
+
+				{ ! game.ended && (
+					<div className="rt-detail__seats">
+						<Seats game={ game } />
+						<p>
+							<strong>{ seatsLabel( game ) }</strong>{ ' ' }
+							<span className="rt-muted">
+								({ game.booked }/{ game.players_max } inscrit·es, minimum { game.players_min })
+							</span>
+						</p>
+					</div>
+				) }
 
 				{ isOwner && (
 					<>

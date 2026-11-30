@@ -38,8 +38,8 @@ $event = Events::save(
 		'location'        => 'Angoulême',
 		'status'          => 'open',
 		'page_id'         => $page_id,
-		'color_primary'   => '#e94560',
-		'color_secondary' => '#f5a623',
+		'color_primary'   => '#7237fa',
+		'color_secondary' => '#ffb41f',
 		'days'            => [
 			[ 'date' => $d1, 'start' => '10:00', 'end' => '01:00' ],
 			[ 'date' => $d2, 'start' => '10:00', 'end' => '19:00' ],

@@ -15,6 +15,7 @@ import {
 import { errorMessages, getEvent, saveEvent, sendTestMail, setCapReleased } from './api';
 import DaysEditor from './DaysEditor';
 import SpacesEditor from './SpacesEditor';
+import { textOn } from '../front/colors';
 import { REMINDER_LABELS, STATUS_LABELS, durationOptions } from './format';
 
 const { defaults } = window.resatableAdmin;
@@ -252,12 +253,12 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 
 				<div className="rt-colors">
 					<ColorField
-						label="Couleur des titres principaux"
+						label="Couleur principale (titre, boutons, tables jouées)"
 						value={ event.color_primary }
 						onChange={ ( color_primary ) => set( { color_primary } ) }
 					/>
 					<ColorField
-						label="Couleur des titres secondaires"
+						label="Couleur secondaire (sous-titres, tables de MJ)"
 						value={ event.color_secondary }
 						onChange={ ( color_secondary ) => set( { color_secondary } ) }
 					/>
@@ -276,7 +277,17 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 							{ event.name || 'Mon événement' }
 						</div>
 						<div style={ { color: event.color_secondary } } className="rt-preview__h2">
-							Toutes les tables
+							Mes tables
+						</div>
+						<div className="rt-preview__slot" style={ { background: event.color_primary, color: textOn( event.color_primary ) } }>
+							<strong>Le manoir des brumes</strong>
+							<span>10h30 à 14h30</span>
+							<span>Grande salle, table n°1</span>
+						</div>
+						<div className="rt-preview__slot" style={ { background: event.color_secondary, color: textOn( event.color_secondary ) } }>
+							<strong>MJ Chasse au trésor</strong>
+							<span>15h à 18h</span>
+							<span>Chapiteau, table n°1</span>
 						</div>
 						<div className="rt-preview__text">Le texte des tables, des filtres et des popups.</div>
 					</div>
