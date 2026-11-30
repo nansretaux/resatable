@@ -113,7 +113,7 @@ export default function EventPage( { id, onBack } ) {
 									event={ board.event }
 									busy={ acting }
 									onRegenerate={ ( which ) =>
-										linkAction( () => regenerateToken( id, which ), which === 'desk' ? 'Nouveau lien accueil généré.' : 'Nouveau lien MJ généré.' )
+										linkAction( () => regenerateToken( id, which ), which === 'desk' ? 'Nouveau lien Inscription Rapide généré.' : 'Nouveau lien MJ généré.' )
 									}
 									onCreatePage={ () =>
 										linkAction( () => createPage( id ), 'Page créée en brouillon : publie-la depuis « Pages » quand tu es prêt·e.' )

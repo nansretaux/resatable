@@ -1,6 +1,6 @@
 <?php
 /**
- * Accueil ⚡ : routes du lien secret donné aux bénévoles du point accueil (sans compte WordPress).
+ * Inscription Rapide ⚡ : routes du lien secret donné aux bénévoles du point accueil (sans compte WordPress).
  * Permet d'ajouter une personne (mail facultatif) et de gérer les inscriptions de tout le monde.
  * Les mails des participant·es ne sont jamais renvoyés, seulement « a un mail / n'en a pas ».
  *
@@ -88,10 +88,10 @@ class Rest_Desk {
 			return $event;
 		}
 		if ( ! Events::check_desk_token( (int) $event['id'], (string) $r->get_header( 'X-Resatable-Desk' ) ) ) {
-			return new WP_Error( 'invalid_desk_link', 'Ce lien d’accueil n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
+			return new WP_Error( 'invalid_desk_link', 'Ce lien d’Inscription Rapide n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
 		}
 
-		Log::$actor = 'Accueil';
+		Log::$actor = 'Inscription Rapide';
 		$result     = $action( $event, $r );
 		Log::$actor = '';
 		if ( is_wp_error( $result ) ) {

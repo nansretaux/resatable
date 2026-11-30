@@ -18,7 +18,7 @@ document.querySelectorAll( '.rt-root[data-event]' ).forEach( ( el ) => {
 		}
 	} );
 	const mode = el.dataset.mode === 'list' ? 'list' : 'full';
-	const desk = mode === 'full' ? new URLSearchParams( window.location.search ).get( 'accueil' ) : '';
+	const desk = mode === 'full' ? new URLSearchParams( window.location.search ).get( 'inscription-rapide' ) : '';
 	createRoot( el ).render(
 		desk ? (
 			<Desk slug={ el.dataset.event } token={ desk } themeVars={ themeVars } />

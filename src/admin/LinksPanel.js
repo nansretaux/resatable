@@ -98,7 +98,7 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 		// eslint-disable-next-line no-alert
 		const ok = window.confirm(
 			which === 'desk'
-				? 'Générer un nouveau lien accueil ? L’ancien lien ne donnera plus accès à l’inscription rapide.'
+				? 'Générer un nouveau lien Inscription Rapide ? L’ancien ne marchera plus.'
 				: 'Générer un nouveau lien MJ ? L’ancien lien ne permettra plus de créer de table.'
 		);
 		if ( ok ) {
@@ -138,12 +138,12 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 						Générer un nouveau lien MJ
 					</Button>
 					<CopyField
-						label="Lien accueil ⚡ (à ne donner qu’aux bénévoles de l’accueil)"
+						label="Lien Inscription Rapide ⚡ (à ne donner qu’aux bénévoles de l’accueil)"
 						value={ event.links.desk }
-						help="Inscription rapide sur place, sans compte WordPress. Ce lien permet de gérer les réservations de tout le monde (sans voir les mails) : ne le partage pas."
+						help="Pour inscrire les gens sur place, sans compte WordPress. Ce lien permet de gérer les réservations de tout le monde (sans voir les mails) : ne le partage pas."
 					/>
 					<Button variant="tertiary" isDestructive onClick={ () => confirmRegenerate( 'desk' ) }>
-						Générer un nouveau lien accueil
+						Générer un nouveau lien Inscription Rapide
 					</Button>
 
 					<h2>Billetterie</h2>

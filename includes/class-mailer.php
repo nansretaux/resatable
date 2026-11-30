@@ -29,26 +29,23 @@ class Mailer {
 
 	// ─── Connexion ────────────────────────────────────────────────────────────
 
-	/** Mail de connexion : lien à usage unique + code à 4 chiffres. */
-	public static function send_login( array $event, string $email, string $pseudo, string $token, string $code, bool $new ): bool {
-		$intro = $new
-			? 'Plus qu’une étape : clique sur le bouton pour valider ton inscription et commencer à réserver.'
-			: 'Clique sur le bouton pour te connecter et retrouver tes tables.';
+	/** Mail de vérification d'une première inscription : lien à usage unique. */
+	public static function send_verification( array $event, string $email, string $pseudo, string $token ): bool {
 		return self::send(
 			$event,
 			$email,
-			$new ? 'Valide ton inscription' : 'Ton lien de connexion',
-			$new ? 'Valide ton inscription' : 'Connecte-toi',
-			'<p>' . esc_html( sprintf( 'Bonjour %s,', $pseudo ) ) . '</p><p>' . esc_html( $intro ) . '</p>'
-				. '<p>Tu as demandé ce mail sur un autre appareil ? Tape plutôt ce code dans la fenêtre restée ouverte (valable 15 minutes) :</p>'
-				. '<p style="font-size:32px;font-weight:bold;letter-spacing:.3em;margin:12px 0">' . esc_html( $code ) . '</p>'
-				. '<p>Le lien marche une seule fois, pendant 24 heures. Ne transfère pas ce mail et ne donne ce code à personne. Si tu n’as rien demandé, ignore ce message.</p>',
+			'Valide ton inscription',
+			'Valide ton inscription',
+			'<p>' . esc_html( sprintf( 'Bonjour %s,', $pseudo ) ) . '</p>'
+				. '<p>Plus qu’une étape : clique sur le bouton pour valider ton inscription et commencer à réserver.</p>'
+				. '<p>Retiens bien ce mail : il suffira de le taper sur la page de réservation pour retrouver tes tables, depuis n’importe quel appareil.</p>'
+				. '<p>Le lien marche une seule fois, pendant 24 heures. Si tu n’as rien demandé, ignore ce message.</p>',
 			self::page_url( $event ) . '#connexion=' . $token,
-			$new ? 'Valider mon inscription' : 'Me connecter'
+			'Valider mon inscription'
 		);
 	}
 
-	/** Personne ajoutée par les orgas ou l'accueil avec un mail (ou qui vient d'en donner un). */
+	/** Personne ajoutée par les orgas ou l'Inscription Rapide avec un mail (ou qui vient d'en donner un). */
 	public static function on_person_added( object $person ): void {
 		$event = Events::get( (int) $person->event_id );
 		if ( ! $event || '' === People::public_email( $person->email ) ) {

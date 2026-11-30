@@ -9,7 +9,7 @@ function url( path, query = {} ) {
 	return config.restUrl + path + ( config.restUrl.includes( '?' ) ? '&' : '?' ) + params;
 }
 
-/** deskToken : jeton du lien d'accueil ⚡ (bénévoles). */
+/** deskToken : jeton du lien d'Inscription Rapide ⚡ (bénévoles). */
 export function createApi( slug, getToken, deskToken = '' ) {
 	async function request( method, path, body, query ) {
 		const headers = { Accept: 'application/json' };

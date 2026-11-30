@@ -88,15 +88,20 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
 
 ### Identification
 
-Il n'y a pas de mot de passe. Chaque personne donne son **mail**, puis un **pseudo** la première fois. Elle reçoit un mail avec un lien de connexion (utilisable une fois, pendant 24 h) et un code à 4 chiffres (15 min) à taper si le mail est lu sur un autre appareil. Le compte n'est créé qu'une fois le mail vérifié.
+Il n'y a pas de mot de passe. Chaque personne donne son **mail**.
 
-Le navigateur retient ensuite la personne. Sur un autre appareil, le même mail suffit : un nouveau lien est envoyé. Un mail correspond à une seule personne par événement. Le lien MJ donne en plus le droit de créer des tables.
+- **La première fois**, elle choisit aussi un **pseudo** et reçoit un mail de vérification. Le compte est créé quand elle clique sur le lien (utilisable une fois, pendant 24 h).
+- **Ensuite**, son navigateur la retient. Sur un autre appareil, il lui suffit de taper le même mail.
+
+Un mail correspond à une seule personne par événement. Le lien MJ donne en plus le droit de créer des tables.
+
+C'est simple, mais peu sécurisé : quelqu'un qui connaît le mail d'une personne déjà inscrite peut agir à sa place. Ce compromis convient à une réservation de tables, où les billets sont contrôlés à l'entrée.
 
 **L'envoi des mails est donc indispensable** : voir [Faire partir les mails correctement](#faire-partir-les-mails-correctement-smtp).
 
-### Accueil ⚡ (inscription rapide sur place)
+### ⚡ Inscription Rapide (sur place)
 
-Le **lien accueil**, dans « Liens & Shortcodes », est à donner aux bénévoles du point accueil. Sans compte WordPress, il permet :
+Le **lien Inscription Rapide**, dans « Liens & Shortcodes », est à donner aux bénévoles du point accueil. Sans compte WordPress, il permet :
 
 - d'ajouter une personne avec un pseudo, le mail étant facultatif ;
 - de l'inscrire à des tables, y compris sur les places gardées par le plafond, dans la limite du maximum de la table ;
@@ -121,7 +126,7 @@ RésaTable ne se connecte pas à la billetterie et ne compte pas les billets. Le
 
 Les mails partent :
 
-- à toutes les personnes qui ont un mail : connexion, confirmations, changements d'horaire, annulations, rappels. Les personnes ⚡ ajoutées sans mail ne reçoivent rien ;
+- à toutes les personnes qui ont un mail : vérification, confirmations, changements d'horaire, annulations, rappels. Les personnes ⚡ ajoutées sans mail ne reçoivent rien ;
 - aux orgas : messages du formulaire de contact, et mail de test (bouton dans « Options »).
 
 Les rappels se règlent dans « Options » : 1 semaine, 24 h et/ou 2 h avant, séparément pour les MJ et pour les joueureuses.
@@ -150,7 +155,7 @@ RésaTable enregistre :
 - les tables créées ;
 - un journal des actions ;
 - les mails donnés par les participant·es ou saisis par les orgas ;
-- les demandes de connexion (mail, pseudo et empreintes des codes), effacées au bout de 2 jours.
+- les demandes de connexion (mail et pseudo), effacées au bout de 2 jours.
 
 Les messages du formulaire de contact ne sont pas enregistrés : ils sont seulement envoyés par mail aux orgas.
 
@@ -206,7 +211,7 @@ Les scripts de test sont dans [.dev/](.dev/). On les lance dans WordPress, aprè
 npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-public.php
 ```
 
-En local, aucun mail ne part : ils sont enregistrés en fichiers HTML dans `wp-content/uploads/resatable-mails/`. C'est là qu'on trouve le lien et le code de connexion.
+En local, aucun mail ne part : ils sont enregistrés en fichiers HTML dans `wp-content/uploads/resatable-mails/`. C'est là qu'on trouve le lien de vérification.
 
 Pour reproduire un vrai site en local (autres extensions, thème, médias), ajoutez des `mappings` dans un fichier `.wp-env.override.json`. Ce fichier n'est pas versionné.
 

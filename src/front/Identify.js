@@ -3,15 +3,13 @@ import { Modal } from './ui';
 import { emailSuggestion } from './format';
 
 /**
- * Identification par mail vérifié, en étapes : mail → pseudo (mail inconnu seulement) → mail envoyé (lien ou code).
+ * Identification par mail. Mail connu : connexion directe. Mail inconnu : pseudo, puis mail de vérification.
  * link : jeton d'un lien de mail déjà cliqué dont le pseudo vient d'être pris (il reste à en choisir un autre).
  */
 export default function Identify( { api, mj, gmContext, link = '', onDone, onClose } ) {
 	const [ step, setStep ] = useState( link ? 'rename' : 'email' );
 	const [ email, setEmail ] = useState( '' );
 	const [ pseudo, setPseudo ] = useState( '' );
-	const [ code, setCode ] = useState( '' );
-	const [ request, setRequest ] = useState( '' );
 	const [ error, setError ] = useState( link ? 'Ce pseudo vient d’être pris : choisis-en un autre.' : null );
 	const [ info, setInfo ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
@@ -23,9 +21,6 @@ export default function Identify( { api, mj, gmContext, link = '', onDone, onClo
 		try {
 			await action();
 		} catch ( e ) {
-			if ( e.code === 'pseudo_taken' && ( step === 'sent' || step === 'rename' ) ) {
-				setStep( 'rename' );
-			}
 			setError( e.message );
 		} finally {
 			setBusy( false );
@@ -35,29 +30,38 @@ export default function Identify( { api, mj, gmContext, link = '', onDone, onClo
 	const send = ( again = false ) =>
 		run( async () => {
 			const data = await api.login( { email: email.trim(), pseudo, mj } );
+			if ( data.token ) {
+				onDone( data );
+				return;
+			}
 			if ( data.step === 'pseudo' ) {
 				setStep( 'pseudo' );
 				return;
 			}
-			setRequest( data.request );
-			setCode( '' );
 			setStep( 'sent' );
 			if ( again ) {
-				setInfo( 'Un nouveau mail est parti. Utilise le code le plus récent.' );
+				setInfo( 'Un nouveau mail est parti.' );
 			}
 		} );
 
-	const verify = ( withPseudo ) =>
-		run( async () =>
-			onDone( await api.verify( { ...( link ? { token: link } : { request, code } ), ...( withPseudo ? { pseudo } : {} ) } ) )
-		);
+	/** Le lien a été cliqué ailleurs (téléphone par exemple) : le mail est maintenant connu. */
+	const check = () =>
+		run( async () => {
+			const data = await api.login( { email: email.trim(), mj, check: true } );
+			if ( data.token ) {
+				onDone( data );
+			} else {
+				setInfo( 'Ton inscription n’est pas encore validée : clique sur le lien du mail, puis réessaie.' );
+			}
+		} );
+
+	const rename = () => run( async () => onDone( await api.verify( { token: link, pseudo } ) ) );
 
 	const suggestion = emailSuggestion( email );
 
 	const restart = () => {
 		setStep( 'email' );
 		setPseudo( '' );
-		setCode( '' );
 		setError( null );
 		setInfo( null );
 	};
@@ -81,16 +85,16 @@ export default function Identify( { api, mj, gmContext, link = '', onDone, onClo
 	const submitLabel = {
 		email: 'Continuer',
 		pseudo: 'Recevoir le mail de vérification',
-		sent: 'Valider le code',
+		sent: 'J’ai cliqué sur le lien',
 		rename: 'Choisir ce pseudo',
 	}[ step ];
 
 	const onSubmit = ( e ) => {
 		e.preventDefault();
 		if ( step === 'sent' ) {
-			verify( false );
+			check();
 		} else if ( step === 'rename' ) {
-			verify( true );
+			rename();
 		} else {
 			send();
 		}
@@ -143,29 +147,13 @@ export default function Identify( { api, mj, gmContext, link = '', onDone, onClo
 				{ step === 'sent' && (
 					<>
 						<p>
-							Un mail vient de partir à <strong>{ email.trim() }</strong>
-							{ pseudo && (
-								<>
-									{ ' ' }
-									pour <strong>{ pseudo }</strong>
-								</>
-							) }
-							. Clique sur le lien qu’il contient { pseudo ? 'pour valider ton inscription et commencer à réserver' : 'pour te connecter' }.
+							Un mail de vérification vient de partir à <strong>{ email.trim() }</strong> pour{ ' ' }
+							<strong>{ pseudo }</strong>. Clique sur le lien qu’il contient pour valider ton inscription et
+							commencer à réserver.
 						</p>
-						<label className="rt-field">
-							<span>Ou tape ici le code à 4 chiffres du mail</span>
-							<input
-								className="rt-code"
-								type="text"
-								inputMode="numeric"
-								autoComplete="one-time-code"
-								required
-								pattern="[0-9]{4}"
-								maxLength={ 4 }
-								value={ code }
-								onChange={ ( e ) => setCode( e.target.value.replace( /[^0-9]/g, '' ) ) }
-							/>
-						</label>
+						<p className="rt-muted rt-small">
+							Tu l’as ouvert sur un autre appareil ? Reviens ici et continue avec le bouton ci-dessous.
+						</p>
 						<p className="rt-muted rt-small">
 							Rien reçu ? Regarde dans les indésirables.{ ' ' }
 							<button type="button" className="rt-link" disabled={ busy } onClick={ () => send( true ) }>

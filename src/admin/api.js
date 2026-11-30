@@ -22,7 +22,7 @@ export const duplicateEvent = ( id ) =>
 export const createPage = ( id ) =>
 	apiFetch( { path: `${ base }/${ id }/page`, method: 'POST' } );
 
-/** which : 'gm' (lien MJ) ou 'desk' (lien accueil). */
+/** which : 'gm' (lien MJ) ou 'desk' (lien Inscription Rapide). */
 export const regenerateToken = ( id, which = 'gm' ) =>
 	apiFetch( { path: `${ base }/${ id }/token`, method: 'POST', data: { which } } );
 

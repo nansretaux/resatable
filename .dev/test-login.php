@@ -1,6 +1,6 @@
 <?php
 /**
- * Test de la connexion par mail (lien, code, limites) et de l'accueil ⚡. Crée et supprime son propre événement.
+ * Test de l'identification par mail (vérification, retour direct, limites) et de l'Inscription Rapide ⚡. Crée et supprime son propre événement.
  * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-login.php
  */
 
@@ -35,8 +35,7 @@ add_filter(
 	'pre_wp_mail',
 	function ( $short, $atts ) use ( &$mails ) {
 		preg_match( '/#connexion=(\w+)/', $atts['message'], $l );
-		preg_match( '/letter-spacing:\.3em[^>]*>(\d{4})</', $atts['message'], $c );
-		$mails[] = [ 'to' => $atts['to'], 'subject' => $atts['subject'], 'link' => $l[1] ?? '', 'code' => $c[1] ?? '', 'html' => $atts['message'] ];
+		$mails[] = [ 'to' => $atts['to'], 'subject' => $atts['subject'], 'link' => $l[1] ?? '', 'html' => $atts['message'] ];
 		return true; // Rien ne part, rien n'est capturé.
 	},
 	5,
@@ -66,7 +65,6 @@ $base   = '/resatable/v1/public/events/test-login';
 $tokens = $wpdb->get_row( $wpdb->prepare( 'SELECT gm_token, desk_token FROM ' . Events::table( 'events' ) . ' WHERE id = %d', $eid ) );
 $logins = Events::table( 'logins' );
 $people = fn() => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Events::table( 'people' ) . ' WHERE event_id = %d', $eid ) );
-$free   = fn() => $wpdb->query( $wpdb->prepare( "UPDATE {$logins} SET created_at = %s WHERE event_id = %d", Schedule::add_minutes( Schedule::now(), -3 * 24 * 60 ), $eid ) ); // vieillit les demandes
 
 echo "== Joueureuse\n";
 ok( 'ancienne route /identify supprimée', 404 === call( 'POST', "$base/identify", [ 'pseudo' => 'Alix' ] )[0] );
@@ -76,56 +74,34 @@ ok( 'mail inconnu : demande le pseudo, aucun mail', 'pseudo' === $d['step'] && 0
 ok( 'pseudo avec adresse web refusé', 400 === call( 'POST', "$base/login", [ 'email' => 'alix@example.org', 'pseudo' => 'va sur spam.com' ] )[0] );
 ok( 'pseudo « Pierre.L » accepté', 'Pierre.L' === People::check_pseudo( 'Pierre.L' ) );
 [ $st, $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org', 'pseudo' => ' Alix ' ] );
-ok( 'mail envoyé avec lien et code', 'sent' === $d['step'] && $last()['link'] && $last()['code'], $last()['subject'] );
-ok( 'ni le lien ni le code dans la réponse', false === strpos( wp_json_encode( $d ), $last()['link'] ) && ! isset( $d['code'] ) && ! isset( $d['token'] ) );
+ok( 'mail de vérification envoyé', 'sent' === $d['step'] && $last()['link'], $last()['subject'] );
+ok( 'le lien n’est pas dans la réponse', false === strpos( wp_json_encode( $d ), $last()['link'] ) && ! isset( $d['token'] ) );
+$n = count( $mails );
+[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org', 'check' => true ] );
+ok( '« J’ai cliqué » trop tôt : pas connecté·e, aucun mail de plus', 'waiting' === $d['step'] && count( $mails ) === $n );
 ok( 'le compte n’existe pas avant vérification', 0 === $people() );
-ok( 'lien et code non lisibles en base', 0 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$logins} WHERE token_hash = %s OR code_hash = %s", $last()['link'], $last()['code'] ) ) );
+ok( 'lien non lisible en base', 0 === (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$logins} WHERE token_hash = %s", $last()['link'] ) ) );
 $link = $last()['link'];
 [ $st, $d ] = call( 'POST', "$base/login/verify", [ 'token' => $link ] );
 ok( 'lien : compte créé et connecté', 200 === $st && 'Alix' === $d['me']['pseudo'] && 'alix@example.org' === $d['me']['email'] && $d['token'] );
 $alix = $d['token'];
 ok( 'lien réutilisé refusé', 403 === call( 'POST', "$base/login/verify", [ 'token' => $link ] )[0] );
-ok( 'lien vide ou inventé refusé', 403 === call( 'POST', "$base/login/verify", [ 'token' => 'x' ] )[0] && 403 === call( 'POST', "$base/login/verify", [ 'request' => '', 'code' => '' ] )[0] );
+ok( 'lien vide ou inventé refusé', 403 === call( 'POST', "$base/login/verify", [ 'token' => 'x' ] )[0] && 403 === call( 'POST', "$base/login/verify", [ 'token' => '' ] )[0] );
 
 echo "== Retour sur un autre appareil\n";
-[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org' ] );
-ok( 'mail connu : lien direct, pas de pseudo, pas de connexion sans mail', 'sent' === $d['step'] && ! isset( $d['me'] ) );
-$code = $last()['code'];
-$req  = $d['request'];
-$bad  = '0000' === $code ? '1111' : '0000';
-ok( 'mauvais code refusé', 400 === call( 'POST', "$base/login/verify", [ 'request' => $req, 'code' => $bad ] )[0] );
-ok( 'bon code, mauvaise fenêtre : refusé', 403 === call( 'POST', "$base/login/verify", [ 'request' => str_repeat( 'a', 40 ), 'code' => $code ] )[0] );
-[ $st, $d ] = call( 'POST', "$base/login/verify", [ 'request' => $req, 'code' => $code ] );
-ok( 'bon code : même personne', 200 === $st && $alix === $d['token'] && 1 === $people() );
+$n = count( $mails );
+[ $st, $d ] = call( 'POST', "$base/login", [ 'email' => ' ALIX@example.org ' ] );
+ok( 'mail connu : connexion directe, sans mail ni pseudo', 200 === $st && $alix === $d['token'] && 'Alix' === $d['me']['pseudo'] && count( $mails ) === $n && 1 === $people() );
+[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org', 'pseudo' => 'Autre', 'check' => true ] );
+ok( '« J’ai cliqué » après validation : connecté·e, pseudo inchangé', $alix === $d['token'] && 'Alix' === $d['me']['pseudo'] );
 
-[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org' ] );
-$code = $last()['code'];
-$bad  = '0000' === $code ? '1111' : '0000';
-$codes = [];
-for ( $i = 0; $i < 6; $i++ ) {
-	$codes[] = call( 'POST', "$base/login/verify", [ 'request' => $d['request'], 'code' => $bad ] )[0];
-}
-ok( '5 essais par code, puis bloqué', [ 400, 400, 400, 400, 400, 429 ] === $codes && 429 === call( 'POST', "$base/login/verify", [ 'request' => $d['request'], 'code' => $code ] )[0], implode( ',', $codes ) );
-ok( 'le lien du même mail marche encore', 200 === call( 'POST', "$base/login/verify", [ 'token' => $last()['link'] ] )[0] );
-
-$free();
-$wpdb->query( $wpdb->prepare( "UPDATE {$logins} SET tries = 15, created_at = %s WHERE event_id = %d LIMIT 1", Schedule::add_minutes( Schedule::now(), -60 ), $eid ) );
-[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org' ] );
-ok( '15 essais par jour et par mail, même avec un nouveau code', 429 === call( 'POST', "$base/login/verify", [ 'request' => $d['request'], 'code' => $last()['code'] ] )[0] );
-
-$free();
-[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org' ] );
-$wpdb->query( $wpdb->prepare( "UPDATE {$logins} SET created_at = %s WHERE event_id = %d AND used_at IS NULL AND created_at > %s", Schedule::add_minutes( Schedule::now(), -16 ), $eid, Schedule::add_minutes( Schedule::now(), -5 ) ) );
-ok( 'code périmé après 15 min', 403 === call( 'POST', "$base/login/verify", [ 'request' => $d['request'], 'code' => $last()['code'] ] )[0] );
-$wpdb->query( $wpdb->prepare( "UPDATE {$logins} SET expires_at = %s WHERE event_id = %d", Schedule::add_minutes( Schedule::now(), -1 ), $eid ) );
-ok( 'lien périmé après 24 h', 403 === call( 'POST', "$base/login/verify", [ 'token' => $last()['link'] ] )[0] );
-
-$free();
 $sends = [];
 for ( $i = 0; $i < 6; $i++ ) {
-	$sends[] = call( 'POST', "$base/login", [ 'email' => 'alix@example.org' ] )[0];
+	$sends[] = call( 'POST', "$base/login", [ 'email' => 'spam@example.org', 'pseudo' => 'Spam' ] )[0];
 }
 ok( '5 mails par quart d’heure et par adresse', [ 200, 200, 200, 200, 200, 429 ] === $sends, implode( ',', $sends ) );
+$wpdb->query( $wpdb->prepare( "UPDATE {$logins} SET expires_at = %s WHERE event_id = %d", Schedule::add_minutes( Schedule::now(), -1 ), $eid ) );
+ok( 'lien périmé après 24 h', 403 === call( 'POST', "$base/login/verify", [ 'token' => $last()['link'] ] )[0] );
 
 echo "== Pseudo pris entre-temps\n";
 call( 'POST', "$base/login", [ 'email' => 'lou1@example.org', 'pseudo' => 'Lou' ] );
@@ -144,10 +120,12 @@ call( 'POST', "$base/login", [ 'email' => 'mj@example.org', 'pseudo' => 'Morgane
 [ , $d ] = call( 'POST', "$base/login/verify", [ 'token' => $last()['link'] ] );
 ok( 'le lien MJ est gardé jusqu’à la validation', true === $d['me']['is_gm'] );
 $gm = $d['token'];
+[ , $d ] = call( 'POST', "$base/login", [ 'email' => 'lou1@example.org', 'mj' => $tokens->gm_token ] );
+ok( 'joueureuse connue qui revient par le lien MJ : devient MJ', true === $d['me']['is_gm'] && 'valid' === $d['gm_link'] );
 [ , $d ] = call( 'POST', "$base/games", [ 'title' => 'La table', 'universe' => 'Test', 'duration' => 120, 'players_min' => 1, 'players_max' => 2, 'starts_at' => "$day 14:00" ], [ 'X-Resatable-Token' => $gm ] );
 $game = $d['saved'];
 
-echo "== Accueil\n";
+echo "== Inscription Rapide\n";
 $desk = [ 'X-Resatable-Desk' => $tokens->desk_token ];
 ok( 'sans lien ou avec le lien MJ : refusé', 403 === call( 'GET', "$base/desk" )[0] && 403 === call( 'GET', "$base/desk", null, [ 'X-Resatable-Desk' => $tokens->gm_token ] )[0] );
 ok( 'écriture sans lien refusée', 403 === call( 'POST', "$base/desk/people", [ 'pseudo' => 'Pirate' ] )[0] );
@@ -175,7 +153,7 @@ ok( 'ce lien connecte Zoé, avec sa table', 200 === $st && 'Zoé' === $d2['me'][
 ok( 'l’accueil ne peut pas remplacer un mail', 409 === call( 'POST', "$base/desk/people/$zoe/email", [ 'email' => 'pirate@example.org' ], $desk )[0] );
 [ $st, $d ] = call( 'DELETE', "$base/desk/games/$game/players/$zoe", null, $desk );
 ok( 'annulation à l’accueil', 200 === $st && 1 === $d['games'][0]['booked'] );
-ok( 'journal signé « Accueil »', 'Accueil' === $wpdb->get_var( $wpdb->prepare( 'SELECT actor FROM ' . Events::table( 'log' ) . " WHERE event_id = %d AND action = 'booking_cancelled' ORDER BY id DESC LIMIT 1", $eid ) ) );
+ok( 'journal signé « Inscription Rapide »', 'Inscription Rapide' === $wpdb->get_var( $wpdb->prepare( 'SELECT actor FROM ' . Events::table( 'log' ) . " WHERE event_id = %d AND action = 'booking_cancelled' ORDER BY id DESC LIMIT 1", $eid ) ) );
 $other = Events::get_by_slug( 'demo' );
 if ( $other ) {
 	ok( 'le lien ne marche pas sur un autre événement', 403 === call( 'GET', '/resatable/v1/public/events/demo/desk', null, $desk )[0] );
@@ -185,7 +163,7 @@ ok( 'lien régénéré : l’ancien est refusé, le lien MJ ne change pas', 403 
 
 echo "== Page publique et données\n";
 $state = wp_json_encode( call( 'GET', $base )[1] );
-ok( 'ni mail ni lien accueil côté public', false === strpos( $state, 'example.org' ) && false === strpos( $state, 'desk' ) );
+ok( 'ni mail ni lien Inscription Rapide côté public', false === strpos( $state, 'example.org' ) && false === strpos( $state, 'desk' ) );
 [ , $d ] = call( 'GET', $base, null, [ 'X-Resatable-Token' => $alix ] );
 ok( 'chacun·e ne voit que son propre mail', 'alix@example.org' === $d['me']['email'] && 1 === substr_count( wp_json_encode( $d ), 'example.org' ) );
 Cron::purge( Schedule::add_minutes( "$day 23:00:00", 31 * 24 * 60 ), $eid );

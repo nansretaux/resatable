@@ -133,7 +133,7 @@ class Install {
 				sent_at datetime NOT NULL,
 				PRIMARY KEY  (game_id,person_id,kind)
 			) $c;",
-			// Demandes de connexion par mail (empreintes seulement, effacées au bout de 2 jours).
+			// Liens envoyés par mail (empreintes seulement, effacées au bout de 2 jours).
 			"CREATE TABLE {$p}logins (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				event_id bigint(20) unsigned NOT NULL,
@@ -141,15 +141,11 @@ class Install {
 				pseudo varchar(100) NOT NULL DEFAULT '',
 				as_gm tinyint(1) NOT NULL DEFAULT 0,
 				token_hash varchar(64) NOT NULL,
-				request_hash varchar(64) NOT NULL DEFAULT '',
-				code_hash varchar(64) NOT NULL DEFAULT '',
-				tries int(11) NOT NULL DEFAULT 0,
 				created_at datetime NOT NULL,
 				expires_at datetime NOT NULL,
 				used_at datetime NULL,
 				PRIMARY KEY  (id),
 				KEY token_hash (token_hash),
-				KEY request_hash (request_hash),
 				KEY event_email (event_id,email)
 			) $c;",
 			"CREATE TABLE {$p}log (
@@ -166,7 +162,7 @@ class Install {
 		];
 
 		dbDelta( $tables );
-		// Événements créés avant l'accueil ⚡ : on leur donne un lien.
+		// Événements créés avant l'Inscription Rapide : on leur donne un lien.
 		foreach ( $wpdb->get_col( "SELECT id FROM {$p}events WHERE desk_token = ''" ) as $id ) {
 			$wpdb->update( $p . 'events', [ 'desk_token' => wp_generate_password( 32, false ) ], [ 'id' => $id ] );
 		}

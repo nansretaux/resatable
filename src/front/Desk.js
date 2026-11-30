@@ -29,7 +29,7 @@ function Row( { game, days, children } ) {
 }
 
 /**
- * Accueil ⚡ (lien secret ?accueil=…) : les bénévoles ajoutent une personne, mail facultatif,
+ * Inscription Rapide ⚡ (lien secret ?inscription-rapide=…) : les bénévoles ajoutent une personne, mail facultatif,
  * et gèrent ses inscriptions. Les mails ne sont jamais affichés.
  */
 export default function Desk( { slug, token, themeVars } ) {
@@ -121,7 +121,7 @@ export default function Desk( { slug, token, themeVars } ) {
 			<>
 				<Hero event={ event } />
 				<section className="rt-section">
-					<h2 className="rt-h2">⚡ Inscription rapide</h2>
+					<h2 className="rt-h2">⚡ Inscription Rapide</h2>
 					<form className="rt-desk__form" onSubmit={ create }>
 						<label className="rt-field">
 							<span>Pseudo</span>
@@ -249,7 +249,7 @@ export default function Desk( { slug, token, themeVars } ) {
 
 			<section className="rt-section">
 				<h2 className="rt-h2">Inscrire à une table</h2>
-				<p className="rt-muted rt-small">L’accueil peut prendre les places gardées pour le jour J, dans la limite du maximum de la table.</p>
+				<p className="rt-muted rt-small">Ici, tu peux prendre les places gardées pour le jour J, dans la limite du maximum de la table.</p>
 				<Filters filters={ filters } onChange={ setFilters } games={ open } days={ days } catalog={ catalog } shown={ shown.length } />
 				{ shown.length === 0 && <p className="rt-empty">Aucune table ne correspond.</p> }
 				{ byDay.map( ( d ) => (
