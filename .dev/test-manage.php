@@ -95,6 +95,23 @@ ok( 'remplacer : mail invalide refusé', 400 === call( 'POST', "$base/people/$ma
 ok( 'remplacer par le mail d’une autre personne : refusé', 409 === call( 'POST', "$base/people/$max/email", [ 'email' => $row( call( 'POST', "$base/people", [ 'pseudo' => 'Prise', 'email' => 'prise@example.org' ], $desk )[1]['saved'] )->email, 'replace' => true ], $desk )[0] );
 [ $st, $d ] = call( 'POST', "$base/people/$zoe/email", [ 'email' => 'zoe@example.org' ], $desk );
 ok( 'ajouter un mail manquant', 200 === $st && true === $person( $d, 'Zoé' )['has_email'] );
+ok( 'voir un mail sans lien : refusé', 403 === call( 'POST', "$base/people/$zoe/reveal" )[0] && 403 === call( 'POST', "$base/people/$zoe/reveal", null, [ 'X-Resatable-Desk' => $tokens->gm_token ] )[0] );
+[ $st, $seen ] = call( 'POST', "$base/people/$zoe/reveal", null, $desk );
+ok( 'voir le mail d’une personne', 200 === $st && [ 'email' => 'zoe@example.org' ] === $seen );
+$entry = $wpdb->get_row( $wpdb->prepare( 'SELECT actor, details FROM ' . Events::table( 'log' ) . " WHERE event_id = %d AND action = 'email_viewed' ORDER BY id DESC LIMIT 1", $eid ) );
+ok( 'consultation notée, sans le mail', 'Gestion : Chloé' === $entry->actor && false === strpos( $entry->details, '@' ), $entry->details );
+$quick = call( 'POST', "$base/people", [ 'pseudo' => 'Éclair' ], $desk )[1]['saved'];
+ok( 'personne sans mail : rien à voir', 404 === call( 'POST', "$base/people/$quick/reveal", null, $desk )[0] );
+$demo = Events::get_by_slug( 'demo' );
+if ( $demo ) {
+	$other = \Resatable\People::all( $demo['id'] )[0]['id'];
+	ok( 'personne d’un autre événement : refusé', 404 === call( 'POST', "$base/people/$other/reveal", null, $desk )[0] );
+}
+$codes = [];
+for ( $i = 0; $i < 60; $i++ ) {
+	$codes[] = call( 'POST', "$base/people/$zoe/reveal", null, $desk )[0];
+}
+ok( '60 consultations par 10 min, puis bloqué', 200 === $codes[58] && 429 === $codes[59] );
 [ , $d ] = call( 'PUT', "$base/people/$zoe", [ 'is_gm' => true ], $desk );
 ok( 'passer MJ', true === $person( $d, 'Zoé' )['is_gm'] );
 
@@ -143,7 +160,7 @@ ok( 'supprimer une joueureuse', 200 === $st && null === $person( $d, 'Lia' ) );
 ok( 'annuler une table', 200 === $st && ! in_array( $game, array_column( $d['games'], 'id' ), true ) );
 $actors = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT actor FROM ' . Events::table( 'log' ) . ' WHERE event_id = %d', $eid ) );
 ok( 'journal signé du prénom', [ 'Gestion : Chloé' ] === $actors, implode( ', ', $actors ) );
-ok( 'aucun mail dans les réponses', false === strpos( wp_json_encode( $d ), 'example.org' ) );
+ok( 'aucun mail dans les listes', false === strpos( wp_json_encode( $d ), 'example.org' ) );
 
 echo "== Conflits côté MJ\n";
 $e           = Events::get( $eid );

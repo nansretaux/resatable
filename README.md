@@ -105,9 +105,9 @@ Le lien **Gestion des réservations**, dans « Liens & Shortcodes », ouvre une 
 
 Une personne sans mail est signalée par ⚡ : elle ne reçoit rien, doit noter ses réservations et passe par l'accueil pour annuler. On peut ajouter ou remplacer le mail d'une personne, sans voir l'ancien : elle reçoit alors un lien vers son espace.
 
-La page demande un prénom, une fois par appareil, pour le journal. Elle n'affiche jamais les mails.
+La page demande un prénom (facultatif), une fois par appareil, pour le journal. Les listes n'affichent pas les mails : on consulte celui d'une personne avec « Voir le mail ». Chaque consultation est notée dans le journal, et leur nombre est limité.
 
-**Ce lien donne tous ces pouvoirs à toute personne qui l'a** : ne le donnez qu'aux orgas et bénévoles de confiance. On peut en générer un nouveau à tout moment.
+**Ce lien donne tous ces pouvoirs, et l'accès aux mails, à toute personne qui l'a** : ne le donnez qu'aux orgas et bénévoles de confiance. On peut en générer un nouveau à tout moment.
 
 ## Billetterie (HelloAsso ou autre)
 

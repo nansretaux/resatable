@@ -373,7 +373,7 @@ class Rest_Public {
 	 * Par défaut la limite porte sur l'adresse IP. Les actions des personnes identifiées sont
 	 * comptées par personne ($who) : sur place, tout le monde partage souvent la même IP (wifi du lieu).
 	 */
-	private static function rate_limit( string $bucket, int $max, string $who = '' ): bool {
+	public static function rate_limit( string $bucket, int $max, string $who = '' ): bool {
 		if ( '' === $who ) {
 			$who = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
 		}

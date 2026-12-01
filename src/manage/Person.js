@@ -1,11 +1,13 @@
 import { useState } from '@wordpress/element';
 import Planning from '../front/Planning';
 import { GameDetail } from '../front/Games';
+import EmailPopup from './EmailPopup';
 import { CardList } from './Tables';
 
 /** Une personne : son planning (le même que le sien) et les tables où l'inscrire. */
 export default function Person( { data, person, api, run, ask, busy, notify, onEdit, onBack } ) {
 	const [ openId, setOpenId ] = useState( null );
+	const [ viewing, setViewing ] = useState( false );
 	const { event, games, catalog } = data;
 	const played = games.filter( ( g ) => person.bookings.includes( g.id ) );
 	const led = games.filter( ( g ) => g.gm.id === person.id );
@@ -56,6 +58,14 @@ export default function Person( { data, person, api, run, ask, busy, notify, onE
 					{ ! person.has_email && '⚡ ' }
 					<strong>{ person.pseudo }</strong>
 					{ person.is_gm && <span className="rt-muted"> · MJ</span> }
+					{ person.has_email && (
+						<>
+							{ ' ' }
+							<button type="button" className="rt-link" onClick={ () => setViewing( true ) }>
+								Voir le mail
+							</button>
+						</>
+					) }
 				</p>
 				<button type="button" className="rt-btn rt-btn--primary" onClick={ onBack }>
 					Terminé
@@ -87,6 +97,7 @@ export default function Person( { data, person, api, run, ask, busy, notify, onE
 
 			<CardList data={ data } games={ games.filter( ( g ) => ! g.ended ) } title="Toutes les tables" notify={ notify } onOpen={ setOpenId } actions={ action } />
 
+			{ viewing && <EmailPopup person={ person } api={ api } onClose={ () => setViewing( false ) } /> }
 			{ detail && (
 				<GameDetail
 					game={ detail }

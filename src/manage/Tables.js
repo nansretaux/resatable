@@ -25,7 +25,7 @@ export function CardList( { data, games, title, notify, onOpen, actions } ) {
 							{ event.days.length > 1 && <h3 className="rt-day__title">{ dayLong( d.date ) }</h3> }
 							<div className="rt-cards">
 								{ list.map( ( g ) => (
-									<GameCard key={ g.id } game={ g } catalog={ catalog } pageUrl={ event.page_url } onNotify={ notify } onOpen={ onOpen } actions={ actions( g ) } />
+									<GameCard key={ g.id } game={ g } pageUrl={ event.page_url } onNotify={ notify } onOpen={ onOpen } actions={ actions( g ) } />
 								) ) }
 							</div>
 						</div>

@@ -1,5 +1,6 @@
 import { useState } from '@wordpress/element';
 import { Modal } from '../front/ui';
+import EmailPopup from './EmailPopup';
 import { dayShort, eventDayOf, hour } from '../front/format';
 
 const norm = ( s ) =>
@@ -41,7 +42,7 @@ function EmailForm( { person, onSave, onClose, busy } ) {
 					<input type="email" required maxLength={ 190 } autoComplete="off" value={ email } onChange={ ( e ) => setEmail( e.target.value ) } />
 				</label>
 				<p className="rt-note">
-					Un lien vers son espace lui sera envoyé. Vérifie bien l’adresse : elle ne sera plus affichée ici.
+					Un lien vers son espace lui sera envoyé. Vérifie bien l’adresse.
 					{ person.has_email && ' L’ancien mail ne donnera plus accès à cet espace, et les appareils connectés devront se réidentifier.' }
 				</p>
 				<button type="submit" className="rt-btn rt-btn--primary rt-btn--block" disabled={ busy }>
@@ -52,12 +53,13 @@ function EmailForm( { person, onSave, onClose, busy } ) {
 	);
 }
 
-/** Listes des MJ (mode « gm ») et des joueureuses (mode « players »). Les mails ne sont jamais affichés. */
+/** Listes des MJ (mode « gm ») et des joueureuses (mode « players »). Un mail ne s'affiche qu'à la demande, dans une popup. */
 export default function People( { data, mode, api, run, ask, busy, onOpen, onEditGame, onAdd } ) {
 	const { event, people, games } = data;
 	const [ q, setQ ] = useState( '' );
 	const [ sort, setSort ] = useState( { key: 'pseudo', dir: 'asc' } );
 	const [ emailFor, setEmailFor ] = useState( null );
+	const [ viewing, setViewing ] = useState( null );
 	const idsOf = ( p ) => ( mode === 'gm' ? p.gm_games : p.bookings );
 
 	const get = {
@@ -155,6 +157,11 @@ export default function People( { data, mode, api, run, ask, busy, onOpen, onEdi
 									<button type="button" className="rt-link" onClick={ () => onOpen( p.id ) }>
 										Réserver
 									</button>
+									{ p.has_email && (
+										<button type="button" className="rt-link" onClick={ () => setViewing( p ) }>
+											Voir le mail
+										</button>
+									) }
 									<button type="button" className="rt-link" onClick={ () => setEmailFor( p ) }>
 										{ p.has_email ? 'Remplacer le mail' : 'Ajouter un mail' }
 									</button>
@@ -167,6 +174,7 @@ export default function People( { data, mode, api, run, ask, busy, onOpen, onEdi
 					</tbody>
 				</table>
 			</div>
+			{ viewing && <EmailPopup person={ viewing } api={ api } onClose={ () => setViewing( null ) } /> }
 			{ emailFor && (
 				<EmailForm
 					person={ emailFor }

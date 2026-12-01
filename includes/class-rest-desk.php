@@ -2,7 +2,8 @@
 /**
  * Gestion des réservations : routes du lien secret des orgas (sans compte WordPress).
  * Tables, MJ, joueureuses et inscriptions de tout l'événement.
- * Les mails des participant·es ne sont jamais renvoyés, seulement « a un mail / n'en a pas ».
+ * Les listes ne renvoient jamais les mails, seulement « a un mail / n'en a pas ». Un mail se consulte
+ * une personne à la fois (/reveal) : c'est noté dans le journal et limité en nombre.
  *
  * @package Resatable
  */
@@ -60,6 +61,25 @@ class Rest_Desk {
 				// Jamais le mail ici : c'est la clé du compte.
 				$p = People::update_by_orga( (int) $event['id'], $id, array_intersect_key( (array) $r->get_json_params(), array_flip( [ 'pseudo', 'is_gm' ] ) ) );
 				return is_wp_error( $p ) ? $p : (int) $p->id;
+			}
+		);
+
+		$add(
+			'/people/(?P<person>\d+)/reveal',
+			'POST',
+			function ( $event, $r ) {
+				$person = People::get( (int) $event['id'], self::url_id( $r, 'person' ) );
+				$email  = $person ? People::public_email( $person->email ) : '';
+				if ( '' === $email ) {
+					return new WP_Error( 'not_found', 'Cette personne n’a pas de mail.', [ 'status' => 404 ] );
+				}
+				if ( ! Rest_Public::rate_limit( 'reveal', 60, 'desk' . $event['id'] ) ) {
+					return new WP_Error( 'too_many', 'Beaucoup de mails ont été consultés, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+				}
+				Log::add( (int) $event['id'], Log::orga(), 'email_viewed', (int) $person->id, [ 'person' => $person->pseudo ] );
+				$response = new WP_REST_Response( [ 'email' => $email ] );
+				$response->header( 'Cache-Control', 'no-store' );
+				return $response;
 			}
 		);
 

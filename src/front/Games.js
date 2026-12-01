@@ -46,11 +46,8 @@ function canAct( game, { me, eventOpen } ) {
  * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
  * et montre le début de la description à la place.
  */
-export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions } ) {
+export function GameCard( { game, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions } ) {
 	const readOnly = ! onOpen;
-	const themes = game.themes
-		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
-		.slice( 0, 3 );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
@@ -82,7 +79,6 @@ export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite,
 				{ hour( game.starts_at ) } - { hour( game.ends_at ) } ({ duration( game.duration ) })
 			</p>
 			{ readOnly && game.description && <p className="rt-card__desc">{ game.description }</p> }
-			{ themes.length > 0 && <p className="rt-card__themes">{ themes.join( ', ' ) }</p> }
 			<div className="rt-card__bottom">
 				{ game.ended ? (
 					<span className="rt-muted">Partie terminée</span>

@@ -6,6 +6,7 @@ const ACTIONS = {
 	booking_cancelled: 'a désinscrit',
 	person_updated: 'a modifié une personne',
 	person_deleted: 'a supprimé',
+	email_viewed: 'a consulté le mail de',
 	event_duplicated: 'a créé l’événement en copiant',
 	data_purged: 'a supprimé les mails (délai écoulé)',
 };
@@ -32,7 +33,7 @@ export default function LogList( { board } ) {
 					let what = `${ ACTIONS[ l.action ] || l.action }`;
 					if ( l.action.startsWith( 'booking' ) ) {
 						what += ` ${ l.details?.person || '' } ${ l.action === 'booking_created' ? 'à' : 'de' } « ${ titles[ l.object_id ] || `table ${ l.object_id }` } »`;
-					} else if ( l.action === 'person_deleted' ) {
+					} else if ( l.action === 'person_deleted' || l.action === 'email_viewed' ) {
 						what += ` « ${ l.details?.person || '' } »`;
 					} else if ( l.action === 'event_duplicated' ) {
 						what += ` « ${ l.details?.from || '' } »`;

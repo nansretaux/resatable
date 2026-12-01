@@ -17,6 +17,7 @@ export function createManageApi( slug, token, getActor ) {
 		addPerson: ( data ) => request( 'POST', `${ base }/people`, data ),
 		updatePerson: ( id, data ) => request( 'PUT', `${ base }/people/${ id }`, data ),
 		setEmail: ( id, email, replace ) => request( 'POST', `${ base }/people/${ id }/email`, { email, replace } ),
+		revealEmail: ( id ) => request( 'POST', `${ base }/people/${ id }/reveal` ),
 		deletePerson: ( id ) => request( 'DELETE', `${ base }/people/${ id }` ),
 	};
 }
