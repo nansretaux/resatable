@@ -1,6 +1,6 @@
 {
 	"name": "resatable",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"private": true,
 	"description": "Plugin WordPress de réservation de tables de jeu de rôle pour les événements.",
 	"license": "GPL-2.0-or-later",
