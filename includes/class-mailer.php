@@ -45,7 +45,7 @@ class Mailer {
 		);
 	}
 
-	/** Personne ajoutée par les orgas ou l'Inscription Rapide avec un mail (ou qui vient d'en donner un). */
+	/** Personne ajoutée par les orgas avec un mail (ou qui vient d'en donner un). */
 	public static function on_person_added( object $person ): void {
 		$event = Events::get( (int) $person->event_id );
 		if ( ! $event || '' === People::public_email( $person->email ) ) {

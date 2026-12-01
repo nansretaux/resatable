@@ -22,7 +22,7 @@ export const duplicateEvent = ( id ) =>
 export const createPage = ( id ) =>
 	apiFetch( { path: `${ base }/${ id }/page`, method: 'POST' } );
 
-/** which : 'gm' (lien MJ) ou 'desk' (lien Inscription Rapide). */
+/** which : 'gm' (lien MJ) ou 'desk' (lien de gestion). */
 export const regenerateToken = ( id, which = 'gm' ) =>
 	apiFetch( { path: `${ base }/${ id }/token`, method: 'POST', data: { which } } );
 
@@ -33,33 +33,8 @@ export const setCapReleased = ( id, released ) =>
 		data: { released },
 	} );
 
-// Tableau de bord des orgas : chaque action renvoie le tableau de bord à jour.
+// Événement, journal et chiffres de l'en-tête.
 export const getBoard = ( id ) => apiFetch( { path: `${ base }/${ id }/board` } );
-
-export const saveGame = ( eventId, gameId, data ) =>
-	apiFetch( {
-		path: gameId ? `${ base }/${ eventId }/games/${ gameId }` : `${ base }/${ eventId }/games`,
-		method: gameId ? 'PUT' : 'POST',
-		data,
-	} );
-
-export const cancelGame = ( eventId, gameId ) =>
-	apiFetch( { path: `${ base }/${ eventId }/games/${ gameId }`, method: 'DELETE' } );
-
-export const addPlayer = ( eventId, gameId, who ) =>
-	apiFetch( { path: `${ base }/${ eventId }/games/${ gameId }/players`, method: 'POST', data: who } );
-
-export const removePlayer = ( eventId, gameId, personId ) =>
-	apiFetch( { path: `${ base }/${ eventId }/games/${ gameId }/players/${ personId }`, method: 'DELETE' } );
-
-export const addPerson = ( eventId, data ) =>
-	apiFetch( { path: `${ base }/${ eventId }/people`, method: 'POST', data } );
-
-export const updatePerson = ( eventId, personId, data ) =>
-	apiFetch( { path: `${ base }/${ eventId }/people/${ personId }`, method: 'PUT', data } );
-
-export const deletePerson = ( eventId, personId ) =>
-	apiFetch( { path: `${ base }/${ eventId }/people/${ personId }`, method: 'DELETE' } );
 
 export const sendTestMail = ( eventId ) =>
 	apiFetch( { path: `${ base }/${ eventId }/test-mail`, method: 'POST' } );

@@ -1,7 +1,7 @@
 <?php
 /**
- * Inscription Rapide ⚡ : routes du lien secret donné aux bénévoles du point accueil (sans compte WordPress).
- * Permet d'ajouter une personne (mail facultatif) et de gérer les inscriptions de tout le monde.
+ * Gestion des réservations : routes du lien secret des orgas (sans compte WordPress).
+ * Tables, MJ, joueureuses et inscriptions de tout l'événement.
  * Les mails des participant·es ne sont jamais renvoyés, seulement « a un mail / n'en a pas ».
  *
  * @package Resatable
@@ -19,6 +19,8 @@ class Rest_Desk {
 
 	public static function init(): void {
 		add_action( 'rest_api_init', [ self::class, 'routes' ] );
+		// La page de gestion (lien secret) ne doit pas être indexée.
+		add_filter( 'wp_robots', fn( $robots ) => isset( $_GET['gestion'] ) ? wp_robots_no_robots( $robots ) : $robots ); // phpcs:ignore WordPress.Security.NonceVerification
 	}
 
 	public static function routes(): void {
@@ -37,16 +39,32 @@ class Rest_Desk {
 
 		$add( '', 'GET', fn( $event, $r ) => true );
 
+		// ── Personnes
 		$add(
 			'/people',
 			'POST',
 			function ( $event, $r ) {
-				$p = People::create_by_orga( (int) $event['id'], (string) $r['pseudo'], (string) $r['email'], false );
+				$p = People::create_by_orga( (int) $event['id'], (string) $r['pseudo'], (string) $r['email'], (bool) $r['is_gm'] );
 				return is_wp_error( $p ) ? $p : (int) $p->id;
 			}
 		);
 
-		// Ajout d'un mail à une personne ⚡ (jamais de remplacement : le mail est la clé du compte).
+		$add(
+			'/people/(?P<person>\d+)',
+			'PUT, DELETE',
+			function ( $event, $r ) {
+				$id = self::url_id( $r, 'person' );
+				if ( 'DELETE' === $r->get_method() ) {
+					return People::delete_by_orga( (int) $event['id'], $id );
+				}
+				// Jamais le mail ici : c'est la clé du compte.
+				$p = People::update_by_orga( (int) $event['id'], $id, array_intersect_key( (array) $r->get_json_params(), array_flip( [ 'pseudo', 'is_gm' ] ) ) );
+				return is_wp_error( $p ) ? $p : (int) $p->id;
+			}
+		);
+
+		// Ajout d'un mail à une personne ⚡, ou remplacement demandé explicitement (« replace »), sans jamais montrer l'ancien.
+		// Remplacer déconnecte les appareils de l'ancien mail (voir People::update_by_orga).
 		$add(
 			'/people/(?P<person>\d+)/email',
 			'POST',
@@ -55,14 +73,60 @@ class Rest_Desk {
 				if ( ! $person ) {
 					return new WP_Error( 'not_found', 'Personne introuvable.', [ 'status' => 404 ] );
 				}
-				if ( '' !== People::public_email( $person->email ) ) {
-					return new WP_Error( 'has_email', 'Cette personne a déjà un mail. Les orgas peuvent le changer dans l’administration.', [ 'status' => 409 ] );
+				if ( '' !== People::public_email( $person->email ) && true !== $r->get_param( 'replace' ) ) {
+					return new WP_Error( 'has_email', 'Cette personne a déjà un mail.', [ 'status' => 409 ] );
 				}
 				if ( '' === trim( (string) $r['email'] ) ) {
 					return new WP_Error( 'invalid_identity', 'Indique un mail.', [ 'status' => 400 ] );
 				}
 				$p = People::update_by_orga( (int) $event['id'], (int) $person->id, [ 'email' => (string) $r['email'] ] );
 				return is_wp_error( $p ) ? $p : (int) $p->id;
+			}
+		);
+
+		// ── Tables
+		$add( '/check', 'POST', fn( $event, $r ) => new WP_REST_Response( self::check( $event, $r ) ) );
+
+		$add(
+			'/games',
+			'POST',
+			function ( $event, $r ) {
+				$input = (array) $r->get_json_params();
+				$who   = (array) $r->get_param( 'gm' );
+				if ( empty( $who['id'] ) ) {
+					// Nouvelle personne MJ : on ne l'ajoute que si la table peut être créée.
+					$data = Games::sanitize_input( $event, $input );
+					if ( is_wp_error( $data ) ) {
+						return $data;
+					}
+					$check = self::check( $event, $r );
+					if ( $check['conflicts'] ) {
+						return new WP_Error( 'conflict', implode( ' ', $check['conflicts'] ), [ 'status' => 409 ] );
+					}
+				}
+				$gm = Rest_Admin::resolve_person( $event, $who, true );
+				return is_wp_error( $gm ) ? $gm : Games::create( $event, $gm, $input, self::opts( $r ) );
+			}
+		);
+
+		$add(
+			'/games/(?P<game>\d+)',
+			'PUT, DELETE',
+			function ( $event, $r ) {
+				$id = self::url_id( $r, 'game' );
+				if ( 'DELETE' === $r->get_method() ) {
+					return Games::cancel( $event, null, $id, [ 'orga' => true ] );
+				}
+				$opts = self::opts( $r );
+				if ( $r->get_param( 'gm' ) ) {
+					$gm = Rest_Admin::resolve_person( $event, (array) $r->get_param( 'gm' ), true );
+					if ( is_wp_error( $gm ) ) {
+						return $gm;
+					}
+					$opts['gm'] = $gm;
+				}
+				$ok = Games::update( $event, null, $id, (array) $r->get_json_params(), $opts );
+				return is_wp_error( $ok ) ? $ok : $id;
 			}
 		);
 
@@ -82,38 +146,60 @@ class Rest_Desk {
 		);
 	}
 
+	private static function check( array $event, WP_REST_Request $r ): array {
+		$who = (array) $r->get_param( 'gm' );
+		$gm  = empty( $who['id'] ) ? null : People::get( (int) $event['id'], (int) $who['id'] );
+		return Games::check( $event, $gm, (array) $r->get_json_params(), self::opts( $r ), (int) $r->get_param( 'game' ) );
+	}
+
+	private static function opts( WP_REST_Request $r ): array {
+		return [
+			'orga'  => true,
+			'place' => (array) $r->get_param( 'place' ),
+		];
+	}
+
 	private static function run( WP_REST_Request $r, callable $action ) {
-		$event = Rest_Public::event( $r );
-		if ( is_wp_error( $event ) ) {
-			return $event;
-		}
-		if ( ! Events::check_desk_token( (int) $event['id'], (string) $r->get_header( 'X-Resatable-Desk' ) ) ) {
-			return new WP_Error( 'invalid_desk_link', 'Ce lien d’Inscription Rapide n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
+		// Les brouillons sont accessibles : les orgas préparent l'événement avec ce lien.
+		$event = Events::get_by_slug( (string) $r['slug'] );
+		if ( ! $event || ! Events::check_desk_token( (int) $event['id'], (string) $r->get_header( 'X-Resatable-Desk' ) ) ) {
+			return new WP_Error( 'invalid_desk_link', 'Ce lien de gestion n’est plus valide. Demande le nouveau lien aux orgas.', [ 'status' => 403 ] );
 		}
 
-		Log::$actor = 'Inscription Rapide';
+		$name       = mb_substr( trim( sanitize_text_field( rawurldecode( (string) $r->get_header( 'X-Resatable-Actor' ) ) ) ), 0, 40 );
+		Log::$actor = '' === $name ? 'Gestion' : 'Gestion : ' . $name;
 		$result     = $action( $event, $r );
 		Log::$actor = '';
-		if ( is_wp_error( $result ) ) {
+		if ( is_wp_error( $result ) || $result instanceof WP_REST_Response ) {
 			return $result;
 		}
 
-		$data = [
+		$has_email = fn( array $p ) => [
+			'id'        => $p['id'],
+			'pseudo'    => $p['pseudo'],
+			'has_email' => '' !== $p['email'],
+		];
+		$data      = [
 			'event'   => [
 				'slug'         => $event['slug'],
 				'name'         => $event['name'],
-				'location'     => $event['location'],
-				'location_url' => $event['settings']['location_url'],
 				'days'         => $event['days'],
+				'spaces'       => $event['spaces'],
+				'players_min'  => $event['settings']['players_min'],
+				'players_max'  => $event['settings']['players_max'],
+				'max_duration' => $event['settings']['max_duration'],
+				'page_url'     => $event['links']['players'] ?? '',
 			],
-			'catalog' => Catalog::public(),
-			'games'   => Games::public_list( $event ),
+			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
+			'games'   => array_map(
+				fn( $g ) => array_merge( $g, [ 'players' => array_map( $has_email, $g['players'] ) ] ),
+				Games::admin_list( $event )
+			),
 			'people'  => array_map(
-				fn( $p ) => [
-					'id'        => $p['id'],
-					'pseudo'    => $p['pseudo'],
-					'has_email' => '' !== $p['email'],
-					'bookings'  => $p['bookings'],
+				fn( $p ) => $has_email( $p ) + [
+					'is_gm'    => $p['is_gm'],
+					'bookings' => $p['bookings'],
+					'gm_games' => $p['gm_games'],
 				],
 				People::all( (int) $event['id'] )
 			),

@@ -274,6 +274,58 @@ class Games {
 	}
 
 	/**
+	 * Conflits d'une table avant de l'enregistrer (horaires, emplacement, MJ), sans rien modifier.
+	 *
+	 * @param object|null $gm      MJ, s'il ou elle est déjà connu·e.
+	 * @param int         $game_id Table modifiée (0 pour une création).
+	 * @return array{conflicts: string[], alternatives: array}
+	 */
+	public static function check( array $event, ?object $gm, array $in, array $opts = [], int $game_id = 0 ): array {
+		$start    = (string) ( $in['starts_at'] ?? '' );
+		$duration = (int) ( $in['duration'] ?? 0 );
+		$out      = [
+			'conflicts'    => [],
+			'alternatives' => [],
+		];
+		if ( ! preg_match( '/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/', $start, $m ) || ! Events::is_date( $m[1] ) || ! Events::is_time( $m[2] ) || $duration < 15 || $duration > 1440 ) {
+			return $out;
+		}
+		$start .= ':00';
+		$game   = $game_id ? self::find( (int) $event['id'], $game_id ) : null;
+		$moved  = ! $game || $start !== $game->starts_at || $duration !== (int) $game->duration_min;
+		$manual = self::manual_place( $opts );
+		$same   = $game && ( ! $manual || ( $manual['space_id'] === (int) $game->space_id && $manual['spot'] === (int) $game->spot ) );
+
+		if ( $gm && ( $moved || (int) $gm->id !== (int) $game->gm_id ) ) {
+			$clash = Placement::person_conflict( (int) $event['id'], (int) $gm->id, $start, $duration, $game_id );
+			if ( $clash ) {
+				$out['conflicts'][] = self::overlap_error( $clash, ! empty( $opts['orga'] ), $gm )->get_error_message();
+			}
+		}
+
+		if ( $moved || ! $same ) {
+			$prefer = $game ? [ (int) $game->space_id, (int) $game->spot ] : null;
+			$auto   = Placement::find( $event, $start, $duration, $game_id, $prefer );
+			$free   = $manual ? Placement::is_free( $event, $manual['space_id'], $manual['spot'], $start, $duration, $game_id ) : (bool) $auto;
+			if ( ! $free ) {
+				[ $message, $details ] = Placement::explain( $event, $start, $duration, $game_id, $manual ? [ $manual['space_id'], $manual['spot'] ] : null );
+				array_push( $out['conflicts'], $message, ...$details );
+				if ( $manual && $auto && 1 + count( $details ) === count( $out['conflicts'] ) ) {
+					$out['alternatives'][] = [
+						'starts_at' => substr( $start, 0, 16 ),
+						'duration'  => $duration,
+						'kind'      => 'other_place',
+					];
+				}
+			}
+		}
+		if ( $out['conflicts'] ) {
+			$out['alternatives'] = array_slice( array_merge( $out['alternatives'], Placement::alternatives( $event, $start, $duration, $gm ? (int) $gm->id : 0, $game_id ) ), 0, 6 );
+		}
+		return $out;
+	}
+
+	/**
 	 * @param array $opts orga (bool) : action d'un·e orga ; place : emplacement choisi à la main.
 	 * @return int|WP_Error Identifiant de la table créée.
 	 */

@@ -2,7 +2,7 @@
 /**
  * Participant·es d'un événement (MJ et joueureuses), sans compte WordPress.
  * Identité = mail, vérifié à la première inscription (voir Logins), un mail = une personne par événement. Le pseudo est unique aussi.
- * Les personnes ⚡ ajoutées sans mail par l'Inscription Rapide ne peuvent pas se connecter elles-mêmes.
+ * Les personnes ⚡ ajoutées sans mail par les orgas ne peuvent pas se connecter elles-mêmes.
  * Le navigateur garde un jeton qui évite de se réidentifier.
  *
  * @package Resatable

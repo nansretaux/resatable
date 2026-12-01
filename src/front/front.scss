@@ -471,10 +471,42 @@
 
 	.rt-endhint {
 		margin: -4px 0 14px;
+	}
 
-		&--bad {
-			color: var(--rt-red);
+	// Conflit pendant la saisie : encart rouge clair, texte rouge foncé.
+	.rt-conflict {
+		margin: 0 0 16px;
+		padding: 14px 16px;
+		border-radius: 12px;
+		background: #fde3e3;
+		color: #8a1010;
+
+		ul {
+			margin: 4px 0 0;
+			padding-left: 18px;
+			list-style: disc;
+		}
+	}
+
+	.rt-conflict__alts {
+		display: grid;
+		gap: 6px;
+		margin-top: 10px;
+
+		button,
+		button:hover,
+		button:focus {
+			padding: 10px 14px;
+			border: 1px solid #8a1010;
+			border-radius: 10px;
+			background: #fff;
+			color: #8a1010;
 			font-weight: 500;
+			text-align: left;
+		}
+
+		button:hover {
+			background: #fff4f4;
 		}
 	}
 
@@ -1177,52 +1209,6 @@
 		&__bottom {
 			margin-top: auto;
 		}
-	}
-
-	.rt-desk__form {
-		max-width: 480px;
-	}
-
-	.rt-desk__search {
-		width: 100%;
-		margin-bottom: 12px;
-	}
-
-	.rt-desk__inline {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 8px;
-		margin-bottom: 16px;
-
-		.rt-field {
-			flex: 1 1 220px;
-			margin-bottom: 0;
-		}
-	}
-
-	.rt-desk__row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px 16px;
-		margin-bottom: 8px;
-		padding: 12px 14px;
-		border-radius: 10px;
-		background: var(--rt-surface);
-
-		> div {
-			flex: 1 1 260px;
-		}
-	}
-
-	.rt-desk__error {
-		position: sticky;
-		bottom: 0;
-		padding: 0 14px;
-		border-radius: 10px;
-		background: var(--rt-surface-2);
 	}
 
 	.rt-footer {

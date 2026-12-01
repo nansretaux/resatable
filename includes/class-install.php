@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 class Install {
 
-	const DB_VERSION = '4';
+	const DB_VERSION = '5';
 
 	public static function activate(): void {
 		self::create_tables();
@@ -162,9 +162,12 @@ class Install {
 		];
 
 		dbDelta( $tables );
-		// Événements créés avant l'Inscription Rapide : on leur donne un lien.
-		foreach ( $wpdb->get_col( "SELECT id FROM {$p}events WHERE desk_token = ''" ) as $id ) {
-			$wpdb->update( $p . 'events', [ 'desk_token' => wp_generate_password( 32, false ) ], [ 'id' => $id ] );
+		// Version 5 : le lien d'Inscription Rapide devient le lien de gestion, avec bien plus de pouvoirs.
+		// Tous les liens d'avant sont remplacés. Requêtes directes : WordPress n'est pas encore entièrement chargé ici.
+		if ( (int) get_option( 'resatable_db_version' ) < 5 ) {
+			foreach ( $wpdb->get_col( "SELECT id FROM {$p}events" ) as $id ) {
+				$wpdb->update( $p . 'events', [ 'desk_token' => wp_generate_password( 32, false ) ], [ 'id' => $id ] );
+			}
 		}
 		update_option( 'resatable_db_version', self::DB_VERSION );
 	}

@@ -74,6 +74,15 @@ class Rest_Public {
 		);
 		register_rest_route(
 			self::NS,
+			$base . '/check',
+			[
+				'methods'             => 'POST',
+				'callback'            => [ self::class, 'check' ],
+				'permission_callback' => $open,
+			]
+		);
+		register_rest_route(
+			self::NS,
 			$base . '/games',
 			[
 				'methods'             => 'POST',
@@ -278,6 +287,22 @@ class Rest_Public {
 		}
 		$ok = Help::contact( $event, (array) $r->get_json_params() );
 		return is_wp_error( $ok ) ? $ok : new WP_REST_Response( [ 'sent' => true ] );
+	}
+
+	/** Conflits du formulaire MJ pendant la saisie (horaire, durée, autres tables de la personne). */
+	public static function check( WP_REST_Request $r ) {
+		$event = self::event( $r );
+		if ( is_wp_error( $event ) ) {
+			return $event;
+		}
+		$person = self::person( $event, $r );
+		if ( ! $person ) {
+			return self::not_identified();
+		}
+		if ( ! self::rate_limit( 'check', 400, 'p' . $person->id ) ) {
+			return new WP_Error( 'too_many', 'Trop d’actions d’un coup, réessaie dans quelques minutes.', [ 'status' => 429 ] );
+		}
+		return new WP_REST_Response( Games::check( $event, $person, (array) $r->get_json_params(), [], (int) $r->get_param( 'game' ) ) );
 	}
 
 	public static function create_game( WP_REST_Request $r ) {

@@ -1,17 +1,16 @@
 import { useState } from '@wordpress/element';
-import { Button, ButtonGroup } from '@wordpress/components';
 import { addMinutes, dayShort, eventDayOf, hour, minutesBetween, spaceWindow, windowOf } from './time';
 
 /**
  * Grille d'occupation : une ligne par table de chaque espace, l'axe horizontal est le temps de la journée.
  * Gris : espace fermé. Vert : libre (cliquer pour créer une table). Rouge : table prévue (cliquer pour la modifier).
  */
-export default function Occupancy( { board, onCreateAt, onEdit } ) {
-	const { event, games } = board;
+export default function Occupancy( { data, onCreateAt, onEdit } ) {
+	const { event, games } = data;
 	const [ date, setDate ] = useState( event.days[ 0 ]?.date );
 	const day = event.days.find( ( d ) => d.date === date ) || event.days[ 0 ];
 	if ( ! day ) {
-		return <p>Ajoute des jours à l’événement dans l’onglet Réglages.</p>;
+		return <p className="rt-empty">L’événement n’a pas encore de jours.</p>;
 	}
 
 	// L'axe couvre la journée de l'événement et les horaires spécifiques des espaces.
@@ -23,7 +22,7 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 	const pct = ( datetime ) => ( Math.max( 0, Math.min( total, minutesBetween( axisStart, datetime ) ) ) / total ) * 100;
 
 	const ticks = [];
-	for ( let t = axisStart.slice( 0, 14 ) + '00'; t <= axisEnd; t = addMinutes( t, 60 ) ) {
+	for ( let t = axisStart.slice( 0, 14 ) + '00'; t < axisEnd; t = addMinutes( t, 60 ) ) {
 		if ( t >= axisStart ) {
 			ticks.push( t );
 		}
@@ -32,9 +31,9 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 	const dayGames = games.filter( ( g ) => eventDayOf( g.starts_at, event.days ) === day.date );
 
 	const clickFree = ( e, space, spot, open ) => {
-		const rect = e.currentTarget.getBoundingClientRect();
-		const minutes = Math.floor( ( ( e.clientX - rect.left ) / rect.width ) * total / 15 ) * 15;
-		let start = addMinutes( axisStart, minutes );
+		const track = e.currentTarget.parentElement.getBoundingClientRect();
+		const ratio = e.clientX && track.width ? ( e.clientX - track.left ) / track.width : 0;
+		let start = addMinutes( axisStart, Math.floor( ( ratio * total ) / 15 ) * 15 );
 		if ( start < open.start ) {
 			start = open.start;
 		}
@@ -42,24 +41,23 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 	};
 
 	return (
-		<div className="rt-occ">
+		<section className="rt-section rt-occ">
 			<div className="rt-occ__toolbar">
-				{ event.days.length > 1 && (
-					<ButtonGroup>
-						{ event.days.map( ( d ) => (
-							<Button key={ d.date } variant={ d.date === day.date ? 'primary' : 'secondary' } onClick={ () => setDate( d.date ) }>
+				<div className="rt-chips">
+					{ event.days.length > 1 &&
+						event.days.map( ( d ) => (
+							<button type="button" key={ d.date } className={ `rt-chip${ d.date === day.date ? ' is-on' : '' }` } aria-pressed={ d.date === day.date } onClick={ () => setDate( d.date ) }>
 								{ dayShort( d.date ) }
-							</Button>
+							</button>
 						) ) }
-					</ButtonGroup>
-				) }
-				<span className="rt-occ__legend">
+				</div>
+				<p className="rt-occ__legend">
 					<i className="is-closed" /> non disponible <i className="is-free" /> disponible <i className="is-busy" /> réservé
-				</span>
+				</p>
 			</div>
 
 			<div className="rt-occ__grid">
-				<div className="rt-occ__row rt-occ__row--axis">
+				<div className="rt-occ__row rt-occ__row--axis" aria-hidden="true">
 					<div className="rt-occ__label" />
 					<div className="rt-occ__track">
 						{ ticks.map( ( t ) => (
@@ -76,7 +74,6 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 					const busyMinutes = spaceGames.reduce( ( n, g ) => n + g.duration, 0 );
 					const openMinutes = open ? minutesBetween( open.start, open.end ) * space.spot_count : 0;
 					const rate = openMinutes ? Math.round( ( busyMinutes / openMinutes ) * 100 ) : 0;
-
 					return (
 						<div key={ space.id } className="rt-occ__space">
 							<div className="rt-occ__space-title">
@@ -92,6 +89,7 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 												type="button"
 												className="rt-occ__free"
 												style={ { left: `${ pct( open.start ) }%`, width: `${ pct( open.end ) - pct( open.start ) }%` } }
+												aria-label={ `${ space.name }, table ${ spot } : créer une table ici` }
 												title="Libre : cliquer pour créer une table ici"
 												onClick={ ( e ) => clickFree( e, space, spot, open ) }
 											/>
@@ -104,13 +102,13 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 													key={ g.id }
 													className="rt-occ__game"
 													style={ { left: `${ pct( g.starts_at ) }%`, width: `${ pct( g.ends_at ) - pct( g.starts_at ) }%` } }
-													title={ `${ g.title } — ${ g.gm.pseudo } — ${ hour( g.starts_at ) }-${ hour( g.ends_at ) } — ${ g.booked }/${ g.players_max }` }
+													title={ `${ g.title } · MJ ${ g.gm.pseudo } · ${ hour( g.starts_at ) }–${ hour( g.ends_at ) } · ${ g.booked }/${ g.players_max }` }
 													onClick={ () => onEdit( g ) }
 												>
-													<span>{ g.title }</span>
-													<small>
+													<strong>{ g.title }</strong>
+													<span>
 														{ hour( g.starts_at ) } · { g.booked }/{ g.players_max }
-													</small>
+													</span>
 												</button>
 											) ) }
 									</div>
@@ -120,6 +118,6 @@ export default function Occupancy( { board, onCreateAt, onEdit } ) {
 					);
 				} ) }
 			</div>
-		</div>
+		</section>
 	);
 }

@@ -1,6 +1,7 @@
 <?php
 /**
  * Shortcode [resatable event="slug"] : affiche la page publique de réservation (app React src/front).
+ * Avec ?gestion=… dans l'adresse (lien secret des orgas) : la page « Gestion des réservations » (src/manage).
  * [resatable event="slug" affichage="liste"] : les tables et les filtres seulement, sans inscription.
  *
  * @package Resatable
@@ -34,7 +35,11 @@ class Shortcode {
 				: '';
 		}
 
-		self::enqueue();
+		$mode = 'liste' === $atts['affichage'] ? 'list' : 'full';
+		if ( 'full' === $mode && ! empty( $_GET['gestion'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- le jeton est vérifié par l'API.
+			$mode = 'manage';
+		}
+		self::enqueue( 'manage' === $mode ? 'manage' : 'front' );
 
 		$vars = [
 			'--rt-primary'   => $event['color_primary'],
@@ -47,26 +52,27 @@ class Shortcode {
 		return sprintf(
 			'<div class="rt-root" data-event="%1$s" data-mode="%2$s" style="%3$s"><noscript>La réservation des tables nécessite JavaScript.</noscript></div>',
 			esc_attr( $event['slug'] ),
-			'liste' === $atts['affichage'] ? 'list' : 'full',
+			$mode,
 			esc_attr( $style )
 		);
 	}
 
-	private static function enqueue(): void {
-		$asset_file = RESATABLE_DIR . 'build/front.asset.php';
-		if ( wp_script_is( 'resatable-front', 'enqueued' ) || ! file_exists( $asset_file ) ) {
+	private static function enqueue( string $name ): void {
+		$asset_file = RESATABLE_DIR . "build/{$name}.asset.php";
+		$handle     = 'resatable-' . $name;
+		if ( wp_script_is( $handle, 'enqueued' ) || ! file_exists( $asset_file ) ) {
 			return;
 		}
 		$asset = require $asset_file;
 
-		wp_enqueue_script( 'resatable-front', RESATABLE_URL . 'build/front.js', $asset['dependencies'], $asset['version'], true );
-		wp_enqueue_style( 'resatable-front', RESATABLE_URL . 'build/front.css', [], $asset['version'] );
+		wp_enqueue_script( $handle, RESATABLE_URL . "build/{$name}.js", $asset['dependencies'], $asset['version'], true );
+		wp_enqueue_style( $handle, RESATABLE_URL . "build/{$name}.css", [], $asset['version'] );
 
 		$config = [ 'restUrl' => rest_url( 'resatable/v1/public/' ) ];
 		// Les orgas connecté·es peuvent prévisualiser un événement en brouillon.
 		if ( current_user_can( 'manage_resatable' ) ) {
 			$config['nonce'] = wp_create_nonce( 'wp_rest' );
 		}
-		wp_add_inline_script( 'resatable-front', 'window.resatableFront = ' . wp_json_encode( $config ) . ';', 'before' );
+		wp_add_inline_script( $handle, 'window.resatableFront = ' . wp_json_encode( $config ) . ';', 'before' );
 	}
 }

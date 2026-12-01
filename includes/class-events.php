@@ -143,7 +143,7 @@ class Events {
 			'links'              => $page_url ? [
 				'players' => $page_url,
 				'gm'      => add_query_arg( 'mj', $row->gm_token, $page_url ),
-				'desk'    => add_query_arg( 'inscription-rapide', $row->desk_token, $page_url ),
+				'desk'    => add_query_arg( 'gestion', $row->desk_token, $page_url ),
 			] : null,
 		];
 	}
@@ -334,7 +334,7 @@ class Events {
 		return $mode;
 	}
 
-	/** @param string $column gm_token (lien MJ) ou desk_token (lien Inscription Rapide). */
+	/** @param string $column gm_token (lien MJ) ou desk_token (lien de gestion). */
 	public static function regenerate_token( int $id, string $column = 'gm_token' ): ?array {
 		global $wpdb;
 		if ( ! self::exists( $id ) ) {

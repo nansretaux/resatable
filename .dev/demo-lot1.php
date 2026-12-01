@@ -22,4 +22,4 @@ foreach ( Games::public_list( $e ) as $g ) {
 		Games::book( $e, $person, $g['id'], [ 'orga' => true ] );
 	}
 }
-echo "TK=$token\nDK=" . explode( 'inscription-rapide=', $e['links']['desk'] )[1] . "\nGM=" . $e['links']['gm'] . "\n";
+echo "TK=$token\nDK=" . explode( 'gestion=', $e['links']['desk'] )[1] . "\nGM=" . $e['links']['gm'] . "\n";

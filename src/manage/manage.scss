@@ -1,0 +1,278 @@
+// Page « Gestion des réservations » : s'ajoute aux styles de la page publique.
+.rt-manage {
+	.rt-h1 {
+		font-size: clamp(30px, 6vw, 48px);
+	}
+
+	.rt-manage__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		margin-bottom: 24px;
+	}
+
+	.rt-manage__actions,
+	.rt-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.rt-tabs {
+		margin-bottom: 24px;
+	}
+
+	// Occupation
+	.rt-occ__toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 12px;
+	}
+
+	.rt-occ__legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 6px;
+		font-size: 14px;
+
+		i {
+			width: 14px;
+			height: 14px;
+			margin-left: 8px;
+			border-radius: 4px;
+		}
+
+		.is-closed {
+			background: var(--rt-border);
+		}
+
+		.is-free {
+			background: var(--rt-green);
+		}
+
+		.is-busy {
+			background: var(--rt-red);
+		}
+	}
+
+	.rt-occ__grid {
+		padding: 16px;
+		border-radius: var(--rt-radius);
+		background: var(--rt-surface);
+		overflow-x: auto;
+	}
+
+	.rt-occ__space + .rt-occ__space {
+		margin-top: 18px;
+	}
+
+	.rt-occ__space-title {
+		margin-bottom: 6px;
+	}
+
+	.rt-occ__row {
+		display: flex;
+		align-items: center;
+		min-width: 820px;
+		margin-bottom: 4px;
+	}
+
+	.rt-occ__label {
+		position: sticky;
+		left: -16px;
+		z-index: 2;
+		flex: none;
+		width: 76px;
+		padding-left: 4px;
+		background: var(--rt-surface);
+		color: var(--rt-muted);
+		font-size: 14px;
+	}
+
+	.rt-occ__track {
+		position: relative;
+		flex: 1;
+		height: 48px;
+		border-radius: 8px;
+		background: var(--rt-border);
+		overflow: hidden;
+	}
+
+	.rt-occ__row--axis .rt-occ__track {
+		height: 22px;
+		background: none;
+	}
+
+	.rt-occ__tick {
+		position: absolute;
+		color: var(--rt-muted);
+		font-size: 13px;
+	}
+
+	.rt-occ__free,
+	.rt-occ__free:hover,
+	.rt-occ__free:focus {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		background: var(--rt-green);
+		cursor: copy;
+	}
+
+	.rt-occ__free:hover {
+		filter: brightness(1.1);
+	}
+
+	.rt-occ__game,
+	.rt-occ__game:hover,
+	.rt-occ__game:focus {
+		position: absolute;
+		top: 2px;
+		bottom: 2px;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-width: 0;
+		padding: 2px 8px;
+		border-radius: 6px;
+		background: #b3202a;
+		color: #fff;
+		font-size: 13px;
+		line-height: 1.25;
+		text-align: left;
+
+		> * {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	.rt-occ__game:hover {
+		filter: brightness(1.15);
+	}
+
+	// MJ et joueureuses
+	.rt-people__search {
+		width: 100%;
+		margin-bottom: 12px;
+	}
+
+	.rt-people {
+		padding: 8px 16px;
+		border-radius: var(--rt-radius);
+		background: var(--rt-surface);
+		overflow-x: auto;
+
+		table {
+			width: 100%;
+			min-width: 640px;
+			margin: 0;
+			border: 0;
+			border-collapse: collapse;
+		}
+
+		th,
+		td {
+			padding: 10px 8px;
+			border: 0;
+			border-bottom: 1px solid var(--rt-border);
+			text-align: left;
+			vertical-align: top;
+		}
+
+		tr:last-child td {
+			border-bottom: 0;
+		}
+
+		th button {
+			font-weight: 700;
+			white-space: nowrap;
+
+			span {
+				color: var(--rt-muted);
+				font-size: 12px;
+			}
+		}
+	}
+
+	.rt-people__actions {
+		white-space: nowrap;
+
+		.rt-link {
+			margin-right: 14px;
+		}
+	}
+
+	.rt-check {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+
+		input {
+			width: 20px;
+			height: 20px;
+		}
+	}
+
+	.rt-sr {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+.rt-scope {
+	.rt-link--danger,
+	.rt-link--danger:hover,
+	.rt-link--danger:focus {
+		color: var(--rt-red);
+	}
+}
+
+.rt-overlay {
+	.rt-modal--wide {
+		@media (min-width: 640px) {
+			max-width: 760px;
+		}
+	}
+
+	.rt-editor__players {
+		margin-top: 24px;
+		padding-top: 16px;
+		border-top: 1px solid var(--rt-border);
+
+		h3 {
+			margin-bottom: 8px;
+			color: var(--rt-secondary);
+			font-weight: 700;
+		}
+
+		li {
+			padding: 4px 0;
+		}
+	}
+
+	.rt-editor__add {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 8px;
+		margin-top: 12px;
+
+		.rt-field {
+			flex: 1 1 220px;
+			margin-bottom: 0;
+		}
+	}
+}

@@ -95,7 +95,7 @@ function PageStatus( { page, onCreatePage, busy } ) {
 export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = false } ) {
 	const confirmRegenerate = () => {
 		// eslint-disable-next-line no-alert
-		if ( window.confirm( 'Générer un nouveau lien Inscription Rapide ? L’ancien ne marchera plus.' ) ) {
+		if ( window.confirm( 'Générer un nouveau lien de gestion ? L’ancien ne marchera plus.' ) ) {
 			onRegenerate( 'desk' );
 		}
 	};
@@ -114,12 +114,12 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 						value={ event.links.gm }
 					/>
 					<CopyField
-						label="Lien Inscription Rapide ⚡ (à ne donner qu’aux bénévoles de l’accueil)"
+						label="Gestion des réservations (lien orga)"
 						value={ event.links.desk }
 						help="Pour gérer les inscriptions sans passer par WordPress."
 					/>
 					<Button variant="tertiary" isDestructive onClick={ confirmRegenerate }>
-						Générer un nouveau lien Inscription Rapide
+						Générer un nouveau lien de gestion
 					</Button>
 
 					<h2>Billetterie</h2>

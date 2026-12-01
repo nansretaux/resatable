@@ -1,6 +1,6 @@
 <?php
 /**
- * Test de l'identification par mail (vérification, retour direct, limites) et de l'Inscription Rapide ⚡. Crée et supprime son propre événement.
+ * Test de l'identification par mail (vérification, retour direct, limites). Crée et supprime son propre événement.
  * Usage : npx wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/test-login.php
  */
 
@@ -125,45 +125,9 @@ ok( 'joueureuse connue qui revient par le lien MJ : devient MJ', true === $d['me
 [ , $d ] = call( 'POST', "$base/games", [ 'title' => 'La table', 'universe' => 'Test', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => 120, 'players_min' => 1, 'players_max' => 2, 'starts_at' => "$day 14:00" ], [ 'X-Resatable-Token' => $gm ] );
 $game = $d['saved'];
 
-echo "== Inscription Rapide\n";
-$desk = [ 'X-Resatable-Desk' => $tokens->desk_token ];
-ok( 'sans lien ou avec le lien MJ : refusé', 403 === call( 'GET', "$base/desk" )[0] && 403 === call( 'GET', "$base/desk", null, [ 'X-Resatable-Desk' => $tokens->gm_token ] )[0] );
-ok( 'écriture sans lien refusée', 403 === call( 'POST', "$base/desk/people", [ 'pseudo' => 'Pirate' ] )[0] );
-[ $st, $d ] = call( 'GET', "$base/desk", null, $desk );
-$json = wp_json_encode( $d );
-ok( 'aucun mail ni jeton dans les réponses', 200 === $st && false === strpos( $json, '@' ) && false === strpos( $json, $alix ) && false === strpos( $json, $tokens->gm_token ) );
-$n = count( $mails );
-[ , $d ] = call( 'POST', "$base/desk/people", [ 'pseudo' => 'Zoé' ], $desk );
-$zoe = $d['saved'];
-$z   = array_column( $d['people'], null, 'id' )[ $zoe ];
-ok( '⚡ sans mail : créée, rien envoyé', false === $z['has_email'] && count( $mails ) === $n );
-ok( 'mail mal tapé refusé (pas de ⚡ par erreur)', 400 === call( 'POST', "$base/desk/people", [ 'pseudo' => 'Yan', 'email' => 'yan@' ], $desk )[0] );
-ok( 'pseudo déjà pris', 409 === call( 'POST', "$base/desk/people", [ 'pseudo' => 'ZOÉ' ], $desk )[0] );
-[ $st, $d ] = call( 'POST', "$base/games/$game/booking", null, [ 'X-Resatable-Token' => $alix ] );
-ok( 'Alix prend la seule place en ligne (25 % de 2)', 200 === $st );
-[ $st, $d ] = call( 'POST', "$base/desk/games/$game/players/$zoe", null, $desk );
-ok( 'l’accueil prend la place gardée', 200 === $st && 2 === $d['games'][0]['booked'] );
-[ , $d ] = call( 'POST', "$base/desk/people", [ 'pseudo' => 'Max' ], $desk );
-ok( 'jamais au-delà du maximum', 409 === call( 'POST', "$base/desk/games/$game/players/{$d['saved']}", null, $desk )[0] );
-$n = count( $mails );
-[ $st, $d ] = call( 'POST', "$base/desk/people/$zoe/email", [ 'email' => 'zoe@example.org' ], $desk );
-ok( 'mail ajouté : lien d’espace envoyé', 200 === $st && true === array_column( $d['people'], null, 'id' )[ $zoe ]['has_email'] && count( $mails ) === $n + 1 && $last()['link'], $last()['subject'] );
-[ $st, $d2 ] = call( 'POST', "$base/login/verify", [ 'token' => $last()['link'] ] );
-ok( 'ce lien connecte Zoé, avec sa table', 200 === $st && 'Zoé' === $d2['me']['pseudo'] && [ $game ] === $d2['me']['bookings'] );
-ok( 'l’accueil ne peut pas remplacer un mail', 409 === call( 'POST', "$base/desk/people/$zoe/email", [ 'email' => 'pirate@example.org' ], $desk )[0] );
-[ $st, $d ] = call( 'DELETE', "$base/desk/games/$game/players/$zoe", null, $desk );
-ok( 'annulation à l’accueil', 200 === $st && 1 === $d['games'][0]['booked'] );
-ok( 'journal signé « Inscription Rapide »', 'Inscription Rapide' === $wpdb->get_var( $wpdb->prepare( 'SELECT actor FROM ' . Events::table( 'log' ) . " WHERE event_id = %d AND action = 'booking_cancelled' ORDER BY id DESC LIMIT 1", $eid ) ) );
-$other = Events::get_by_slug( 'demo' );
-if ( $other ) {
-	ok( 'le lien ne marche pas sur un autre événement', 403 === call( 'GET', '/resatable/v1/public/events/demo/desk', null, $desk )[0] );
-}
-Events::regenerate_token( $eid, 'desk_token' );
-ok( 'lien régénéré : l’ancien est refusé, le lien MJ ne change pas', 403 === call( 'GET', "$base/desk", null, $desk )[0] && Events::check_gm_token( $eid, $tokens->gm_token ) );
-
 echo "== Page publique et données\n";
 $state = wp_json_encode( call( 'GET', $base )[1] );
-ok( 'ni mail ni lien Inscription Rapide côté public', false === strpos( $state, 'example.org' ) && false === strpos( $state, 'desk' ) );
+ok( 'ni mail ni lien de gestion côté public', false === strpos( $state, 'example.org' ) && false === strpos( $state, $tokens->desk_token ) );
 [ , $d ] = call( 'GET', $base, null, [ 'X-Resatable-Token' => $alix ] );
 ok( 'chacun·e ne voit que son propre mail', 'alix@example.org' === $d['me']['email'] && 1 === substr_count( wp_json_encode( $d ), 'example.org' ) );
 Cron::purge( Schedule::add_minutes( "$day 23:00:00", 31 * 24 * 60 ), $eid );

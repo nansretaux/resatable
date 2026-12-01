@@ -1,6 +1,6 @@
-// Calculs d'horaires partagés par la grille d'occupation et le formulaire de table des orgas.
-export { dayLong, dayShort, duration, eventDayOf, hour, parseLocal } from '../../front/format';
-import { parseLocal } from '../../front/format';
+// Calculs d'horaires de la grille d'occupation et du formulaire de table des orgas.
+export { dayLong, dayShort, duration, eventDayOf, hour, parseLocal } from '../front/format';
+import { parseLocal } from '../front/format';
 
 const pad = ( n ) => String( n ).padStart( 2, '0' );
 

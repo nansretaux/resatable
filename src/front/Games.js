@@ -2,19 +2,6 @@ import { useState } from '@wordpress/element';
 import { Confirm, Modal, Share, Star } from './ui';
 import { FILL, dayLong, duration, eventDayOf, hour } from './format';
 
-export function FillBadge( { game } ) {
-	const fill = FILL[ game.fill ];
-	return (
-		<span className={ `rt-fill rt-fill--${ fill.tone }` }>
-			<span className="rt-fill__dot" aria-hidden="true" />
-			<span className="rt-fill__count">
-				{ game.booked }/{ game.players_max }
-			</span>
-			<span className="rt-fill__label">{ fill.label }</span>
-		</span>
-	);
-}
-
 /** « 3 places restantes » ; places réservables en ligne, comme le bouton d'inscription. */
 function seatsLabel( game ) {
 	if ( game.fill === 'full' || game.fill === 'full_online' ) {
@@ -59,7 +46,7 @@ function canAct( game, { me, eventOpen } ) {
  * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
  * et montre le début de la description à la place.
  */
-export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking } ) {
+export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions } ) {
 	const readOnly = ! onOpen;
 	const themes = game.themes
 		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
@@ -88,7 +75,7 @@ export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite,
 				</div>
 				<div className="rt-card__tools">
 					<Share game={ game } url={ pageUrl } onCopied={ onNotify } />
-					{ ! readOnly && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
+					{ onFavorite && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
 				</div>
 			</div>
 			<p className="rt-card__hour">
@@ -107,6 +94,12 @@ export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite,
 							{ booked && <span className={ `rt-badge-ok${ booking ? ' rt-badge-ok--mobile' : '' }` }>Inscrit·e ✓</span> }
 						</div>
 					</>
+				) }
+				{ actions && (
+					// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+					<div className="rt-card__actions" onClick={ ( e ) => e.stopPropagation() }>
+						{ actions }
+					</div>
 				) }
 				{ booking && canAct( game, booking ) && (
 					// Sur ordinateur seulement ; sur téléphone, les boutons sont dans la fiche.
@@ -228,11 +221,12 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 	);
 }
 
-export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp, pageUrl, onNotify } ) {
+export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp, pageUrl, onNotify, footer, players: orgaPlayers } ) {
 	const day = eventDayOf( game.starts_at, days );
 	const themes = game.themes.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id );
 	const isOwner = me && game.gm.id === me.id;
-	const players = isOwner ? me.gm_players?.[ game.id ] || [] : [];
+	const ownPlayers = isOwner ? me.gm_players?.[ game.id ] || [] : [];
+	const players = orgaPlayers || ownPlayers; // orgaPlayers : page de gestion.
 
 	return (
 		<Modal
@@ -240,17 +234,19 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 			onClose={ onClose }
 			className="rt-modal--full"
 			footer={
-				<BookingArea
-					game={ game }
-					me={ me }
-					eventOpen={ eventOpen }
-					booked={ booked }
-					busy={ busy }
-					onBook={ onBook }
-					onUnbook={ onUnbook }
-					onEdit={ onEdit }
-					onCancel={ onCancel }
-				/>
+				footer || (
+					<BookingArea
+						game={ game }
+						me={ me }
+						eventOpen={ eventOpen }
+						booked={ booked }
+						busy={ busy }
+						onBook={ onBook }
+						onUnbook={ onUnbook }
+						onEdit={ onEdit }
+						onCancel={ onCancel }
+					/>
+				)
 			}
 		>
 			<div className="rt-detail">
@@ -261,7 +257,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 					</div>
 					<div className="rt-card__tools">
 						<Share game={ game } url={ pageUrl } onCopied={ onNotify } />
-						<Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } />
+						{ onFavorite && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
 					</div>
 				</div>
 
@@ -293,7 +289,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 					</div>
 				) }
 
-				{ isOwner && (
+				{ ( isOwner || orgaPlayers ) && (
 					<>
 						<h3>Inscrit·es</h3>
 						<p>{ players.length ? players.join( ', ' ) : 'Personne pour l’instant.' }</p>
@@ -319,9 +315,11 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 					<>
 						<h3>
 							Triggers warnings{ ' ' }
-							<button type="button" className="rt-what" onClick={ () => onHelp( 'triggers' ) }>
-								c’est quoi ?
-							</button>
+							{ onHelp && (
+								<button type="button" className="rt-what" onClick={ () => onHelp( 'triggers' ) }>
+									c’est quoi ?
+								</button>
+							) }
 						</h3>
 						<InfoTags ids={ game.triggers } items={ catalog.triggers } />
 					</>
@@ -331,9 +329,11 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 					<>
 						<h3>
 							Outils de sécurité émotionnelle{ ' ' }
-							<button type="button" className="rt-what" onClick={ () => onHelp( 'safety' ) }>
-								c’est quoi ?
-							</button>
+							{ onHelp && (
+								<button type="button" className="rt-what" onClick={ () => onHelp( 'safety' ) }>
+									c’est quoi ?
+								</button>
+							) }
 						</h3>
 						<InfoTags ids={ game.safety_tools } items={ catalog.safety } />
 					</>

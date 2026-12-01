@@ -27,10 +27,10 @@ class Log {
 		);
 	}
 
-	/** Remplace le nom de l'orga pendant une action de l'Inscription Rapide. */
+	/** Remplace le nom de l'orga pendant une action de la page de gestion. */
 	public static string $actor = '';
 
-	/** Nom affiché pour une action faite depuis l'admin ou l'Inscription Rapide. */
+	/** Nom affiché pour une action faite depuis l'admin ou la page de gestion. */
 	public static function orga(): string {
 		if ( '' !== self::$actor ) {
 			return self::$actor;

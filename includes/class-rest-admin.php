@@ -327,7 +327,7 @@ class Rest_Admin {
 	 *
 	 * @return object|WP_Error
 	 */
-	private static function resolve_person( array $event, array $who, bool $as_gm ) {
+	public static function resolve_person( array $event, array $who, bool $as_gm ) {
 		if ( ! empty( $who['id'] ) ) {
 			$person = People::get( (int) $event['id'], (int) $who['id'] );
 			return $person ? $person : new WP_Error( 'not_found', 'Personne introuvable.', [ 'status' => 404 ] );

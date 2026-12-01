@@ -9,19 +9,12 @@ function url( path, query = {} ) {
 	return config.restUrl + path + ( config.restUrl.includes( '?' ) ? '&' : '?' ) + params;
 }
 
-/** deskToken : jeton du lien d'Inscription Rapide ⚡ (bénévoles). */
-export function createApi( slug, getToken, deskToken = '' ) {
-	async function request( method, path, body, query ) {
-		const headers = { Accept: 'application/json' };
+/** Requêtes JSON vers l'API publique ; getHeaders : en-têtes d'identification. */
+export function createRequest( getHeaders ) {
+	return async function request( method, path, body, query ) {
+		const headers = { Accept: 'application/json', ...getHeaders() };
 		if ( body ) {
 			headers[ 'Content-Type' ] = 'application/json';
-		}
-		const token = getToken();
-		if ( token ) {
-			headers[ 'X-Resatable-Token' ] = token;
-		}
-		if ( deskToken ) {
-			headers[ 'X-Resatable-Desk' ] = deskToken;
 		}
 		if ( config.nonce ) {
 			headers[ 'X-WP-Nonce' ] = config.nonce;
@@ -53,8 +46,14 @@ export function createApi( slug, getToken, deskToken = '' ) {
 			} );
 		}
 		return data;
-	}
+	};
+}
 
+export function createApi( slug, getToken ) {
+	const request = createRequest( () => {
+		const token = getToken();
+		return token ? { 'X-Resatable-Token': token } : {};
+	} );
 	const base = `events/${ encodeURIComponent( slug ) }`;
 	return {
 		load: ( mj ) => request( 'GET', base, null, mj ? { mj } : {} ),
@@ -67,13 +66,7 @@ export function createApi( slug, getToken, deskToken = '' ) {
 		cancelGame: ( id ) => request( 'DELETE', `${ base }/games/${ id }` ),
 		book: ( id ) => request( 'POST', `${ base }/games/${ id }/booking` ),
 		unbook: ( id ) => request( 'DELETE', `${ base }/games/${ id }/booking` ),
-		desk: {
-			load: () => request( 'GET', `${ base }/desk` ),
-			addPerson: ( data ) => request( 'POST', `${ base }/desk/people`, data ),
-			setEmail: ( id, email ) => request( 'POST', `${ base }/desk/people/${ id }/email`, { email } ),
-			book: ( game, person ) => request( 'POST', `${ base }/desk/games/${ game }/players/${ person }` ),
-			unbook: ( game, person ) => request( 'DELETE', `${ base }/desk/games/${ game }/players/${ person }` ),
-		},
+		check: ( data ) => request( 'POST', `${ base }/check`, data ),
 		favorite: ( id, on ) => request( on ? 'POST' : 'DELETE', `${ base }/games/${ id }/favorite` ),
 	};
 }

@@ -22,12 +22,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
   - délai entre deux tables ;
   - rappels par mail ;
   - plafond de remplissage en ligne (25 à 75 % des places), pour garder des places pour le jour J. Ce plafond se lève à la main, à l'ouverture de l'événement ou au début de chaque journée.
-- Tableau de bord :
-  - grille d'occupation ;
-  - liste des tables, des MJ et des joueureuses, triables par colonne ;
-  - création et modification de tables pour n'importe qui ;
-  - inscription et désinscription de joueureuses, suppression d'une personne ;
-  - journal des actions.
+- Journal des actions, et page « Gestion des réservations » pour les tables, les MJ et les joueureuses (voir plus bas).
 - Page « Aide / FAQ » modifiable : explications des triggers warnings (TW) et des outils de sécurité émotionnelle, questions fréquentes, formulaire de contact. Les listes de TW, d'outils de sécurité et de thèmes y sont aussi modifiables.
 
 **Pour les MJ (lien MJ secret)**
@@ -99,17 +94,20 @@ C'est simple, mais peu sécurisé : quelqu'un qui connaît le mail d'une personn
 
 **L'envoi des mails est donc indispensable** : voir [Faire partir les mails correctement](#faire-partir-les-mails-correctement-smtp).
 
-### ⚡ Inscription Rapide (sur place)
+### Gestion des réservations (lien orga)
 
-Le **lien Inscription Rapide**, dans « Liens & Shortcodes », est à donner aux bénévoles du point accueil. Sans compte WordPress, il permet :
+Le lien **Gestion des réservations**, dans « Liens & Shortcodes », ouvre une page où les orgas gèrent tout sans compte WordPress :
 
-- d'ajouter une personne avec un pseudo, le mail étant facultatif ;
-- de l'inscrire à des tables, y compris sur les places gardées par le plafond, dans la limite du maximum de la table ;
-- d'annuler ses inscriptions.
+- occupation des espaces, tables, MJ et joueureuses ;
+- création, modification et annulation de tables, avec les conflits signalés dès la saisie ;
+- inscription d'une personne sur place, mail facultatif, y compris sur les places gardées par le plafond, dans la limite du maximum de la table ;
+- suppression d'une personne.
 
-Une personne sans mail est signalée par ⚡ : elle ne reçoit rien, doit noter ses réservations et passe par l'accueil pour annuler. Si elle donne un mail, elle reçoit un lien vers son espace.
+Une personne sans mail est signalée par ⚡ : elle ne reçoit rien, doit noter ses réservations et passe par l'accueil pour annuler. On peut ajouter ou remplacer le mail d'une personne, sans voir l'ancien : elle reçoit alors un lien vers son espace.
 
-Ce lien donne accès aux réservations de tout le monde (pas aux mails). On peut en générer un nouveau à tout moment.
+La page demande un prénom, une fois par appareil, pour le journal. Elle n'affiche jamais les mails.
+
+**Ce lien donne tous ces pouvoirs à toute personne qui l'a** : ne le donnez qu'aux orgas et bénévoles de confiance. On peut en générer un nouveau à tout moment.
 
 ## Billetterie (HelloAsso ou autre)
 
@@ -221,6 +219,7 @@ Pour reproduire un vrai site en local (autres extensions, thème, médias), ajou
 - [includes/](includes/) : PHP. Tables SQL, placement, inscriptions, mails, API REST (`/wp-json/resatable/v1/`).
 - [src/admin/](src/admin/) : administration, en React avec `@wordpress/components`.
 - [src/front/](src/front/) : page publique, en React.
+- [src/manage/](src/manage/) : page « Gestion des réservations », en React.
 
 ## Licence
 

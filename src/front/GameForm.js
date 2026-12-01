@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { Modal } from './ui';
+import { ConflictBox, useConflicts } from './conflicts';
 import { dayLong, dayShort, duration as fmtDuration, eventDayOf, hour, parseLocal } from './format';
 
 const STEP = 15;
@@ -26,35 +27,6 @@ function startTimes( day ) {
 	return out;
 }
 
-/** Heure de fermeture d'une journée (le lendemain si elle finit après minuit). */
-function dayEnd( day ) {
-	const end = parseLocal( `${ day.date } ${ day.end }` );
-	if ( day.end <= day.start ) {
-		end.setDate( end.getDate() + 1 );
-	}
-	return end;
-}
-
-/** Fin de la table, en rouge si elle dépasse la fermeture du jour ou la fin de l'événement. */
-function EndHint( { values, day, event } ) {
-	if ( ! values.starts_at ) {
-		return null;
-	}
-	const end = new Date( parseLocal( values.starts_at ).getTime() + Number( values.duration ) * 60000 );
-	const close = dayEnd( day );
-	const endLabel = hour( toLocal( end ) );
-	if ( end <= close ) {
-		return <p className="rt-muted rt-small rt-endhint">Ta table finira à { endLabel }.</p>;
-	}
-	const last = event.days[ event.days.length - 1 ];
-	return (
-		<p className="rt-small rt-endhint rt-endhint--bad" role="alert">
-			Ta table finirait à { endLabel }, après { last.date === day.date ? 'la fin de l’événement' : 'la fermeture' } (
-			{ hour( toLocal( close ) ) }). Choisis un horaire plus tôt ou une durée plus courte.
-		</p>
-	);
-}
-
 function range( from, to, step = 1 ) {
 	const out = [];
 	for ( let i = from; i <= to; i += step ) {
@@ -64,7 +36,7 @@ function range( from, to, step = 1 ) {
 }
 
 /** Tags à choisir ; toucher un tag affiche aussi son explication. */
-function TagPicker( { label, help, items, value, onChange } ) {
+export function TagPicker( { label, help, items, value, onChange } ) {
 	const [ shown, setShown ] = useState( null );
 	const toggle = ( id ) => {
 		const on = ! value.includes( id );
@@ -153,6 +125,12 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 	const set = ( patch ) => setValues( ( v ) => ( { ...v, ...patch } ) );
 	const day = event.days.find( ( d ) => d.date === values.day ) || event.days[ 0 ];
 	const times = startTimes( day );
+	const endsAt = values.starts_at && toLocal( new Date( parseLocal( values.starts_at ).getTime() + Number( values.duration ) * 60000 ) );
+	const { conflicts, alternatives: fixes } = useConflicts( api.check, {
+		starts_at: values.starts_at,
+		duration: Number( values.duration ),
+		game: game?.id || 0,
+	} );
 
 	// Après création : retour automatique à la page (avec un bouton pour ne pas attendre).
 	const closeRef = useRef( onClose );
@@ -319,7 +297,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 			title={ title }
 			onClose={ onClose }
 			footer={
-				<button type="submit" form="rt-game-form" className="rt-btn rt-btn--primary rt-btn--block" disabled={ busy }>
+				<button type="submit" form="rt-game-form" className="rt-btn rt-btn--primary rt-btn--block" disabled={ busy || conflicts.length > 0 }>
 					{ busy ? 'Recherche d’une place…' : title === 'Créer ma table' ? 'Créer ma table' : 'Enregistrer' }
 				</button>
 			}
@@ -438,7 +416,13 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 				</div>
-				<EndHint values={ values } day={ day } event={ event } />
+				{ conflicts.length === 0 && endsAt && <p className="rt-muted rt-small rt-endhint">Ta table finira à { hour( endsAt ) }.</p> }
+				<ConflictBox
+					conflicts={ conflicts }
+					alternatives={ fixes }
+					days={ event.days }
+					onPick={ ( a ) => set( { starts_at: a.starts_at, duration: a.duration, day: eventDayOf( a.starts_at, event.days ) } ) }
+				/>
 
 				<TagPicker label="Thèmes *" items={ catalog.themes } value={ values.themes } onChange={ ( themes ) => set( { themes } ) } />
 				<TagPicker

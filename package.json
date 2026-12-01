@@ -5,8 +5,8 @@
 	"description": "Plugin WordPress de réservation de tables de jeu de rôle pour les événements.",
 	"license": "GPL-2.0-or-later",
 	"scripts": {
-		"build": "wp-scripts build admin=./src/admin/index.js front=./src/front/index.js",
-		"start": "wp-scripts start admin=./src/admin/index.js front=./src/front/index.js",
+		"build": "wp-scripts build admin=./src/admin/index.js front=./src/front/index.js manage=./src/manage/index.js",
+		"start": "wp-scripts start admin=./src/admin/index.js front=./src/front/index.js manage=./src/manage/index.js",
 		"seed": "wp-env run cli wp eval-file wp-content/plugins/resatable/.dev/seed.php",
 		"env:start": "wp-env start",
 		"env:stop": "wp-env stop",
