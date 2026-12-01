@@ -47,9 +47,9 @@ class Spaces {
 		foreach ( array_values( $spaces ) as $i => $s ) {
 			$s     = (array) $s;
 			$name  = trim( sanitize_text_field( (string) ( $s['name'] ?? '' ) ) );
-			$label = '' !== $name ? $name : sprintf( 'Espace n°%d', $i + 1 );
+			$label = '' !== $name ? $name : sprintf( 'Espace %d', $i + 1 );
 			if ( '' === $name ) {
-				$errors[] = sprintf( 'L’espace n°%d doit avoir un nom.', $i + 1 );
+				$errors[] = sprintf( 'L’espace %d doit avoir un nom.', $i + 1 );
 			}
 
 			$count = (int) ( $s['spot_count'] ?? 0 );
@@ -129,7 +129,7 @@ class Spaces {
 			}
 			$max_spot = (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(spot) FROM {$games} WHERE space_id = %d AND status = 'active'", $s['id'] ) );
 			if ( $max_spot > $s['spot_count'] ) {
-				$messages[] = sprintf( '« %s » : la table n°%d est occupée, il faut au moins %d tables dans cet espace.', $s['name'], $max_spot, $max_spot );
+				$messages[] = sprintf( '« %s » : la table %d est occupée, il faut au moins %d tables dans cet espace.', $s['name'], $max_spot, $max_spot );
 			}
 		}
 

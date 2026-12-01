@@ -26,7 +26,7 @@ function ticks( { start, total } ) {
 	return out;
 }
 
-const place = ( g ) => `${ g.space.name }, table n°${ g.spot }`;
+const place = ( g ) => `${ g.space.name }, table ${ g.spot }`;
 
 function Slot( { item, onOpen, style } ) {
 	const { game, gm } = item;
@@ -35,12 +35,12 @@ function Slot( { item, onOpen, style } ) {
 			type="button"
 			className={ `rt-slot${ gm ? ' rt-slot--gm' : '' }${ game.ended ? ' is-ended' : '' }` }
 			style={ style }
-			title={ `${ gm ? 'MJ ' : '' }${ game.title } · ${ hour( game.starts_at ) }–${ hour( game.ends_at ) } · ${ place( game ) }` }
+			title={ `${ game.title }${ gm ? ' 📖MJ' : '' } · ${ hour( game.starts_at ) }–${ hour( game.ends_at ) } · ${ place( game ) }` }
 			onClick={ () => onOpen( game.id ) }
 		>
 			<span className="rt-slot__title">
-				{ gm && 'MJ ' }
-				{ game.title }
+				<span>{ game.title }</span>
+				{ gm && <span className="rt-slot__gm">📖MJ</span> }
 			</span>
 			<span>
 				{ hour( game.starts_at ) } à { hour( game.ends_at ) }
@@ -51,7 +51,7 @@ function Slot( { item, onOpen, style } ) {
 }
 
 /**
- * « Mes tables » : tables jouées (couleur principale) et menées (couleur secondaire, préfixe MJ) sur le même planning.
+ * « Mes tables » : tables jouées (couleur principale) et menées (couleur secondaire, suffixe MJ) sur le même planning.
  * Frise sur grand écran, liste par jour avec les créneaux libres sur téléphone.
  */
 export default function Planning( { played, led, days, onOpen } ) {

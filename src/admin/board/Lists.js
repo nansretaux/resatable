@@ -328,7 +328,7 @@ export function LogList( { board } ) {
 					const title = l.details?.title || titles[ l.object_id ] || '';
 					let what = `${ ACTIONS[ l.action ] || l.action }`;
 					if ( l.action.startsWith( 'booking' ) ) {
-						what += ` ${ l.details?.person || '' } ${ l.action === 'booking_created' ? 'à' : 'de' } « ${ titles[ l.object_id ] || `table n°${ l.object_id }` } »`;
+						what += ` ${ l.details?.person || '' } ${ l.action === 'booking_created' ? 'à' : 'de' } « ${ titles[ l.object_id ] || `table ${ l.object_id }` } »`;
 					} else if ( l.action === 'person_deleted' ) {
 						what += ` « ${ l.details?.person || '' } »`;
 					} else if ( l.action === 'event_duplicated' ) {

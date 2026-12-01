@@ -193,7 +193,7 @@ class Placement {
 				continue;
 			}
 			if ( $only && ( $only[1] < 1 || $only[1] > $space['spot_count'] ) ) {
-				$details[] = sprintf( '%s n’a pas de table n°%d.', $space['name'], $only[1] );
+				$details[] = sprintf( '%s n’a pas de table %d.', $space['name'], $only[1] );
 				continue;
 			}
 			$blockers = self::blockers( (int) $space['id'], $start, $end, $gap, $exclude_game );
@@ -220,7 +220,7 @@ class Placement {
 			$more  = count( $texts ) > 3 ? sprintf( ' et %d autres', count( $texts ) - 3 ) : '';
 			$list  = implode( ', ', array_slice( $texts, 0, 3 ) ) . $more;
 			$line  = $only
-				? sprintf( 'La table n°%d de %s est prise par %s.', $only[1], $space['name'], $list )
+				? sprintf( 'La table %d de %s est prise par %s.', $only[1], $space['name'], $list )
 				: sprintf( '%s : toutes les tables sont prises, par %s.', $space['name'], $list );
 			if ( $gap_only ) {
 				$line .= sprintf( ' Il faut %d min entre deux tables au même emplacement.', $gap );

@@ -363,7 +363,7 @@ class Mailer {
 	private static function space_label( int $space_id, int $spot ): string {
 		global $wpdb;
 		$name = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT name FROM ' . Events::table( 'spaces' ) . ' WHERE id = %d', $space_id ) );
-		return sprintf( '%s, table n°%d', $name, $spot );
+		return sprintf( '%s, table %d', $name, $spot );
 	}
 
 	/** « samedi 5 décembre, 14h–18h » */
@@ -385,7 +385,7 @@ class Mailer {
 		);
 		$rows = [
 			'Quand'  => self::when( $event, $game->starts_at, (int) $game->duration_min ),
-			'Où'     => sprintf( '%s, table n°%d', $game->space_name, $game->spot ) . ( $game->space_location ? ' (' . $game->space_location . ')' : '' ),
+			'Où'     => sprintf( '%s, table %d', $game->space_name, $game->spot ) . ( $game->space_location ? ' (' . $game->space_location . ')' : '' ),
 			'MJ'     => $game->gm_pseudo,
 			'Univers' => $game->universe,
 			'Triggers warnings' => $labels( $game->triggers, $catalog['triggers'] ),

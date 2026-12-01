@@ -32,7 +32,7 @@ $people = array_column( $board['people'], null, 'pseudo' );
 $d1     = $ev['days'][0]['date'];
 $space  = $ev['spaces'][2]['id']; // Chapiteau
 
-$table = [ 'title' => 'Table créée sur place', 'universe' => 'Mörk Borg', 'duration' => 120, 'players_min' => 3, 'players_max' => 5, 'starts_at' => "$d1 17:00" ];
+$table = [ 'title' => 'Table créée sur place', 'universe' => 'Mörk Borg', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => 120, 'players_min' => 3, 'players_max' => 5, 'starts_at' => "$d1 17:00" ];
 
 $r = call( 'POST', "$base/games", $table + [ 'gm' => [ 'id' => $people['Lou']['id'] ] ] );
 $new = $r[1]['saved'] ?? 0;
@@ -61,7 +61,7 @@ out(
 	call(
 		'PUT',
 		"$base/games/{$manoir['id']}",
-		[ 'title' => $manoir['title'], 'universe' => $manoir['universe'], 'duration' => $manoir['duration'], 'players_min' => $manoir['players_min'], 'players_max' => $manoir['players_max'], 'starts_at' => $manoir['starts_at'], 'place' => [ 'space_id' => $space, 'spot' => 3 ] ]
+		[ 'title' => $manoir['title'], 'universe' => $manoir['universe'], 'description' => $manoir['description'], 'themes' => $manoir['themes'], 'duration' => $manoir['duration'], 'players_min' => $manoir['players_min'], 'players_max' => $manoir['players_max'], 'starts_at' => $manoir['starts_at'], 'place' => [ 'space_id' => $space, 'spot' => 3 ] ]
 	)
 );
 out( '11. annuler la table de Lou', call( 'DELETE', "$base/games/$new" ) );

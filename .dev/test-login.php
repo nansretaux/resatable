@@ -56,7 +56,7 @@ $ev  = Events::save(
 		'slug'     => 'test-login',
 		'status'   => 'open',
 		'days'     => [ [ 'date' => $day, 'start' => '10:00', 'end' => '23:00' ] ],
-		'settings' => [ 'cap_percent' => 25, 'cap_release' => 'manual' ],
+		'settings' => [ 'players_min' => 1, 'cap_percent' => 25, 'cap_release' => 'manual' ],
 		'spaces'   => [ [ 'name' => 'A', 'spot_count' => 3 ] ],
 	]
 );
@@ -122,7 +122,7 @@ ok( 'le lien MJ est gardé jusqu’à la validation', true === $d['me']['is_gm']
 $gm = $d['token'];
 [ , $d ] = call( 'POST', "$base/login", [ 'email' => 'lou1@example.org', 'mj' => $tokens->gm_token ] );
 ok( 'joueureuse connue qui revient par le lien MJ : devient MJ', true === $d['me']['is_gm'] && 'valid' === $d['gm_link'] );
-[ , $d ] = call( 'POST', "$base/games", [ 'title' => 'La table', 'universe' => 'Test', 'duration' => 120, 'players_min' => 1, 'players_max' => 2, 'starts_at' => "$day 14:00" ], [ 'X-Resatable-Token' => $gm ] );
+[ , $d ] = call( 'POST', "$base/games", [ 'title' => 'La table', 'universe' => 'Test', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => 120, 'players_min' => 1, 'players_max' => 2, 'starts_at' => "$day 14:00" ], [ 'X-Resatable-Token' => $gm ] );
 $game = $d['saved'];
 
 echo "== Inscription Rapide\n";

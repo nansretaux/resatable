@@ -6,14 +6,13 @@ import { decodeEntities } from '@wordpress/html-entities';
  * Texte prêt à coller dans le message de confirmation de la billetterie (HelloAsso ou autre).
  */
 export function ticketingText( event ) {
+	const { ticket_players: players, ticket_gms: gms } = event.settings;
 	return [
-		'Merci pour ta commande !',
-		'',
-		`Pour t’inscrire aux tables de jeu de rôle de ${ event.name }, rends-toi sur : ${ event.links.players }`,
-		'',
-		'Identifie-toi avec ton mail : il te servira à retrouver tes inscriptions, depuis n’importe quel appareil.',
-		'Tu as pris des billets pour d’autres personnes ? Transmets-leur ce lien : chacun·e s’inscrit avec son propre mail.',
-		'Ton billet sera contrôlé à l’entrée.',
+		'✨Merci pour ta commande !',
+		`➡️Pour t’inscrire aux tables de jeu de rôle de ${ event.name }, rends-toi sur : ${ event.links.players }`,
+		'Identifie-toi avec ton mail : il te servira à retrouver tes inscriptions et à recevoir des rappels, depuis n’importe quel appareil.',
+		'👥Tu as pris des billets pour d’autres personnes ? Transmets-leur ce lien : chacun·e s’inscrit avec son propre mail.',
+		...( players || gms ? [ '🎟️Ton billet sera contrôlé à l’entrée.' ] : [] ),
 	].join( '\n' );
 }
 
@@ -77,7 +76,7 @@ function PageStatus( { page, onCreatePage, busy } ) {
 	return (
 		<div className="rt-page-status">
 			<p>
-				Page de réservation : <strong>{ decodeEntities( page.title ) || `Page n°${ page.id }` }</strong> ({ status }){ ' ' }
+				Page de réservation : <strong>{ decodeEntities( page.title ) || `Page ${ page.id }` }</strong> ({ status }){ ' ' }
 				{ page.edit_url && <ExternalLink href={ page.edit_url }>Modifier la page</ExternalLink> }
 			</p>
 			{ page.status === 'draft' && (
@@ -94,55 +93,32 @@ function PageStatus( { page, onCreatePage, busy } ) {
  * Onglet « Liens & Shortcodes » d'un événement enregistré.
  */
 export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = false } ) {
-	const confirmRegenerate = ( which ) => {
+	const confirmRegenerate = () => {
 		// eslint-disable-next-line no-alert
-		const ok = window.confirm(
-			which === 'desk'
-				? 'Générer un nouveau lien Inscription Rapide ? L’ancien ne marchera plus.'
-				: 'Générer un nouveau lien MJ ? L’ancien lien ne permettra plus de créer de table.'
-		);
-		if ( ok ) {
-			onRegenerate( which );
+		if ( window.confirm( 'Générer un nouveau lien Inscription Rapide ? L’ancien ne marchera plus.' ) ) {
+			onRegenerate( 'desk' );
 		}
 	};
 
 	return (
 		<div className="rt-links">
-			<h2>Shortcodes</h2>
-			<CopyField
-				label="Page de réservation"
-				value={ event.shortcode }
-				help="À coller dans une page du site : c’est la page où l’on s’identifie, crée sa table et s’inscrit."
-			/>
-			<CopyField
-				label="Liste des tables seule"
-				value={ event.shortcode_list }
-				help="Affiche les tables et les filtres, sans inscription ni clic : pour donner un aperçu (page d’accueil, page du programme…)."
-			/>
-			<PageStatus page={ event.page } onCreatePage={ onCreatePage } busy={ busy } />
-
 			{ event.links && (
 				<>
 					<h2>Liens</h2>
 					<CopyField
 						label="Lien joueureuses"
 						value={ event.links.players }
-						help="À partager sur vos réseaux, votre site, votre newsletter…"
 					/>
 					<CopyField
-						label="Lien MJ (à ne donner qu’aux MJ)"
+						label="Lien MJ"
 						value={ event.links.gm }
-						help="Ce lien permet de créer des tables."
 					/>
-					<Button variant="tertiary" isDestructive onClick={ () => confirmRegenerate( 'gm' ) }>
-						Générer un nouveau lien MJ
-					</Button>
 					<CopyField
 						label="Lien Inscription Rapide ⚡ (à ne donner qu’aux bénévoles de l’accueil)"
 						value={ event.links.desk }
-						help="Pour inscrire les gens sur place, sans compte WordPress. Ce lien permet de gérer les réservations de tout le monde (sans voir les mails) : ne le partage pas."
+						help="Pour gérer les inscriptions sans passer par WordPress."
 					/>
-					<Button variant="tertiary" isDestructive onClick={ () => confirmRegenerate( 'desk' ) }>
+					<Button variant="tertiary" isDestructive onClick={ confirmRegenerate }>
 						Générer un nouveau lien Inscription Rapide
 					</Button>
 
@@ -155,6 +131,19 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 					/>
 				</>
 			) }
+
+			<h2>Shortcodes</h2>
+			<CopyField
+				label="Page de réservation"
+				value={ event.shortcode }
+				help="À coller dans une page du site : c’est la page où l’on s’identifie, crée sa table et s’inscrit."
+			/>
+			<CopyField
+				label="Liste des tables seule"
+				value={ event.shortcode_list }
+				help="Aperçu des tables et des filtres, sans inscription, ni clic."
+			/>
+			<PageStatus page={ event.page } onCreatePage={ onCreatePage } busy={ busy } />
 		</div>
 	);
 }

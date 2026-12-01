@@ -19,7 +19,7 @@ function Row( { game, days, children } ) {
 				<strong>{ game.title }</strong>
 				<div className="rt-muted rt-small">
 					{ dayShort( eventDayOf( game.starts_at, days ) ) } · { hour( game.starts_at ) }–{ hour( game.ends_at ) } (
-					{ duration( game.duration ) }) · { game.space.name }, table n°{ game.spot } · MJ : { game.gm.pseudo }
+					{ duration( game.duration ) }) · { game.space.name }, table { game.spot } · MJ : { game.gm.pseudo }
 				</div>
 				<FillBadge game={ game } />
 			</div>
@@ -210,7 +210,7 @@ export default function Desk( { slug, token, themeVars } ) {
 			) : (
 				<>
 					<p className="rt-banner rt-banner--warn">
-						⚡ Pas de mail : { person.pseudo } doit noter ses réservations (aucun récapitulatif ne lui sera envoyé).
+						⚠️ Pas de mail : { person.pseudo } doit noter ses réservations (aucun récapitulatif ne lui sera envoyé).
 						Pour annuler, il faudra repasser à l’accueil.
 					</p>
 					<form

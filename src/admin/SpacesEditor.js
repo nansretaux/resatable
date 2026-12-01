@@ -79,7 +79,7 @@ export default function SpacesEditor( { spaces, days, onChange } ) {
 			{ spaces.map( ( space, i ) => (
 				<div className="rt-space" key={ space.id || `new-${ i }` }>
 					<div className="rt-space__head">
-						<strong>Espace n°{ i + 1 }</strong>
+						<strong>Espace { i + 1 }</strong>
 						<div>
 							<Button
 								size="small"

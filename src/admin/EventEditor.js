@@ -239,6 +239,24 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						onChange={ ( location_url ) => setSettings( { location_url } ) } // eslint-disable-line camelcase
 						__nextHasNoMarginBottom
 					/>
+					<TextControl
+						label="Lien « Plus d’infos » (facultatif)"
+						type="url"
+						placeholder="https://…"
+						help="Ajoute un bouton « 🔗Plus d’infos » sous le nom de l’événement."
+						value={ s.info_url }
+						onChange={ ( info_url ) => setSettings( { info_url } ) } // eslint-disable-line camelcase
+						__nextHasNoMarginBottom
+					/>
+					<TextControl
+						label="Lien de la billetterie (facultatif)"
+						type="url"
+						placeholder="https://www.helloasso.com/…"
+						help="Ajoute un bouton « 🎟️Billetterie » sous le nom de l’événement."
+						value={ s.ticket_url }
+						onChange={ ( ticket_url ) => setSettings( { ticket_url } ) } // eslint-disable-line camelcase
+						__nextHasNoMarginBottom
+					/>
 					<SelectControl
 						label="Statut"
 						value={ event.status }
@@ -247,6 +265,21 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 							label,
 						} ) ) }
 						onChange={ ( status ) => set( { status } ) }
+						__nextHasNoMarginBottom
+					/>
+				</div>
+
+				<div className="rt-checks">
+					<CheckboxControl
+						label="Contrôle des billets pour les joueureuses"
+						checked={ s.ticket_players }
+						onChange={ ( ticket_players ) => setSettings( { ticket_players } ) } // eslint-disable-line camelcase
+						__nextHasNoMarginBottom
+					/>
+					<CheckboxControl
+						label="Contrôle des billets pour les MJs"
+						checked={ s.ticket_gms }
+						onChange={ ( ticket_gms ) => setSettings( { ticket_gms } ) } // eslint-disable-line camelcase
 						__nextHasNoMarginBottom
 					/>
 				</div>
@@ -282,12 +315,12 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						<div className="rt-preview__slot" style={ { background: event.color_primary, color: textOn( event.color_primary ) } }>
 							<strong>Le manoir des brumes</strong>
 							<span>10h30 à 14h30</span>
-							<span>Grande salle, table n°1</span>
+							<span>Grande salle, table 1</span>
 						</div>
 						<div className="rt-preview__slot" style={ { background: event.color_secondary, color: textOn( event.color_secondary ) } }>
-							<strong>MJ Chasse au trésor</strong>
+							<strong>Chasse au trésor 📖MJ</strong>
 							<span>15h à 18h</span>
-							<span>Chapiteau, table n°1</span>
+							<span>Chapiteau, table 1</span>
 						</div>
 						<div className="rt-preview__text">Le texte des tables, des filtres et des popups.</div>
 					</div>

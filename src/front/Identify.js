@@ -107,8 +107,8 @@ export default function Identify( { api, mj, gmContext, link = '', onDone, onClo
 					<>
 						<p className="rt-muted">
 							{ gmContext
-								? 'Pour créer ta table ou t’inscrire, commence par ton mail. Tu es déjà venu·e ? Le même mail retrouve tes tables.'
-								: 'Pour réserver, commence par ton mail. Tu es déjà venu·e ? Le même mail retrouve tes tables.' }
+								? 'Pour créer ta table ou t’inscrire, commence par ton mail.'
+								: 'Pour réserver, commence par ton mail.' }
 						</p>
 						<label className="rt-field">
 							<span>Ton mail</span>

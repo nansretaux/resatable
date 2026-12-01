@@ -26,9 +26,9 @@ class Events {
 
 	public static function default_settings(): array {
 		return [
-			'max_duration'      => 480,
-			'players_min'       => 1,
-			'players_max'       => 20,
+			'max_duration'      => 240,
+			'players_min'       => 2,
+			'players_max'       => 4,
 			'spread_spaces'     => true,
 			'gap_minutes'       => 15,
 			'reminders_gm'      => [ '24h' ],
@@ -38,7 +38,11 @@ class Events {
 			'contact_email'     => '',
 			'retention_days'    => 30,
 			'location_url'      => '',
-			'color_bg'          => '#121214',
+			'info_url'          => '',
+			'ticket_url'        => '',
+			'ticket_players'    => false,
+			'ticket_gms'        => false,
+			'color_bg'          => '#110713',
 			'color_text'        => '#ffffff',
 		];
 	}
@@ -487,7 +491,11 @@ class Events {
 			'cap_release'       => in_array( $release, self::RELEASES, true ) ? $release : $d['cap_release'],
 			'contact_email'     => is_email( (string) ( $s['contact_email'] ?? '' ) ) ? sanitize_email( $s['contact_email'] ) : '',
 			'retention_days'    => max( 1, min( 365, (int) ( $s['retention_days'] ?? $d['retention_days'] ) ) ),
-			'location_url'      => self::sanitize_url( (string) ( $s['location_url'] ?? '' ), $errors ),
+			'location_url'      => self::sanitize_url( (string) ( $s['location_url'] ?? '' ), 'Lien du lieu', $errors ),
+			'info_url'          => self::sanitize_url( (string) ( $s['info_url'] ?? '' ), 'Lien « Plus d’infos »', $errors ),
+			'ticket_url'        => self::sanitize_url( (string) ( $s['ticket_url'] ?? '' ), 'Lien de la billetterie', $errors ),
+			'ticket_players'    => rest_sanitize_boolean( $s['ticket_players'] ?? false ),
+			'ticket_gms'        => rest_sanitize_boolean( $s['ticket_gms'] ?? false ),
 			'color_bg'          => self::hex( (string) ( $s['color_bg'] ?? '' ) ) ?: $d['color_bg'],
 			'color_text'        => self::hex( (string) ( $s['color_text'] ?? '' ) ) ?: $d['color_text'],
 		];
@@ -505,7 +513,7 @@ class Events {
 		return strtolower( $color );
 	}
 
-	private static function sanitize_url( string $url, array &$errors ): string {
+	private static function sanitize_url( string $url, string $label, array &$errors ): string {
 		$url = trim( $url );
 		if ( '' === $url ) {
 			return '';
@@ -515,7 +523,7 @@ class Events {
 		}
 		$clean = esc_url_raw( $url, [ 'http', 'https' ] );
 		if ( '' === $clean || ! wp_http_validate_url( $clean ) ) {
-			$errors[] = 'Le lien du lieu ne semble pas valide (exemple : https://maps.google.com/…).';
+			$errors[] = sprintf( '%s : cette adresse ne semble pas valide (exemple : https://exemple.fr/page).', $label );
 			return '';
 		}
 		return mb_substr( $clean, 0, 500 );

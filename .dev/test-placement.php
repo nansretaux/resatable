@@ -64,7 +64,7 @@ function gm( $base, $pseudo, $mj ) {
 
 $gms  = array_map( fn( $p ) => gm( $base, $p, $mj ), [ 'Ana', 'Bea', 'Cid', 'Dan', 'Eve' ] );
 $game = fn( $start, $duration = 240, $extra = [] ) => array_merge(
-	[ 'title' => 'Partie test', 'universe' => 'Test', 'duration' => $duration, 'players_min' => 2, 'players_max' => 4, 'starts_at' => "$d1 $start", 'themes' => [ 'horreur', 'inconnu' ] ],
+	[ 'title' => 'Partie test', 'universe' => 'Test', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => $duration, 'players_min' => 2, 'players_max' => 4, 'starts_at' => "$d1 $start", 'themes' => [ 'horreur', 'inconnu' ] ],
 	$extra
 );
 $show = function ( $label, $res ) {

@@ -193,7 +193,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 	return (
 		<Modal title={ game ? `Modifier « ${ game.title } »` : 'Créer une table' } onRequestClose={ onClose } size="large" className="rt-game-modal">
 			<div className="rt-grid">
-				<TextControl label="Nom de la table" value={ v.title } onChange={ ( title ) => set( { title } ) } __nextHasNoMarginBottom />
+				<TextControl label="Nom de la table *" value={ v.title } onChange={ ( title ) => set( { title } ) } __nextHasNoMarginBottom />
 				<TextControl label="Univers" list="rt-admin-universes" value={ v.universe } onChange={ ( universe ) => set( { universe } ) } __nextHasNoMarginBottom />
 				<datalist id="rt-admin-universes">
 					{ catalog.universes.map( ( u ) => (
@@ -202,7 +202,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 				</datalist>
 			</div>
 			<PersonPicker label="MJ" people={ people } value={ v.gm } onChange={ ( gm ) => set( { gm } ) } />
-			<TextareaControl label="Description" rows={ 4 } value={ v.description } onChange={ ( description ) => set( { description } ) } __nextHasNoMarginBottom />
+			<TextareaControl label="Description *" rows={ 4 } value={ v.description } onChange={ ( description ) => set( { description } ) } __nextHasNoMarginBottom />
 
 			<div className="rt-grid">
 				<SelectControl
@@ -248,7 +248,7 @@ export default function GameModal( { board, game, initial, onBoard, onClose } ) 
 			</div>
 			<EndHint startsAt={ v.starts_at } minutes={ Number( v.duration ) } days={ event.days } />
 
-			<Chips label="Thèmes" items={ catalog.themes } value={ v.themes } onChange={ ( themes ) => set( { themes } ) } />
+			<Chips label="Thèmes *" items={ catalog.themes } value={ v.themes } onChange={ ( themes ) => set( { themes } ) } />
 			<Chips label="Triggers warnings" items={ catalog.triggers } value={ v.triggers } onChange={ ( triggers ) => set( { triggers } ) } />
 			<Chips label="Outils de sécurité émotionnelle" items={ catalog.safety } value={ v.safety_tools } onChange={ ( safety_tools ) => set( { safety_tools } ) } // eslint-disable-line camelcase
 			/>

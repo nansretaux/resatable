@@ -67,8 +67,9 @@ function range( from, to, step = 1 ) {
 function TagPicker( { label, help, items, value, onChange } ) {
 	const [ shown, setShown ] = useState( null );
 	const toggle = ( id ) => {
-		onChange( value.includes( id ) ? value.filter( ( v ) => v !== id ) : [ ...value, id ] );
-		setShown( id );
+		const on = ! value.includes( id );
+		onChange( on ? [ ...value, id ] : value.filter( ( v ) => v !== id ) );
+		setShown( on ? id : null ); // L'explication disparaît quand on retire le tag.
 	};
 	const current = items.find( ( i ) => i.id === shown && i.description );
 	return (
@@ -168,6 +169,11 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 
 	const submit = async ( override = {}, confirmed = false ) => {
 		const v = { ...values, ...override };
+		if ( catalog.themes.length && ! v.themes.length ) {
+			setErrors( [ 'Choisis au moins un thème.' ] );
+			setView( 'form' );
+			return;
+		}
 		if ( override.starts_at ) {
 			setValues( { ...v, day: eventDayOf( v.starts_at, event.days ) } );
 		}
@@ -221,7 +227,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 							{ dayLong( eventDayOf( saved.starts_at, event.days ) ) }, { hour( saved.starts_at ) }–{ hour( saved.ends_at ) }
 						</p>
 						<p>
-							{ saved.space.name }, table n°{ saved.spot }
+							{ saved.space.name }, table { saved.spot }
 							{ saved.space.location && ` (${ saved.space.location })` }
 						</p>
 					</div>
@@ -327,7 +333,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 				} }
 			>
 				<label className="rt-field">
-					<span>Nom de la table</span>
+					<span>Nom de la table *</span>
 					<input type="text" required minLength={ 3 } maxLength={ 120 } value={ values.title } onChange={ ( e ) => set( { title: e.target.value } ) } />
 				</label>
 
@@ -349,8 +355,9 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 				</label>
 
 				<label className="rt-field">
-					<span>Description</span>
+					<span>Description *</span>
 					<textarea
+						required
 						rows={ 5 }
 						maxLength={ 3000 }
 						placeholder="Le pitch, le ton, le niveau attendu (débutant·es bienvenu·es ?)…"
@@ -361,7 +368,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 
 				<div className="rt-grid2">
 					<label className="rt-field">
-						<span>Jour</span>
+						<span>Jour *</span>
 						<select
 							value={ values.day }
 							onChange={ ( e ) => {
@@ -378,7 +385,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 					<label className="rt-field">
-						<span>Heure de début</span>
+						<span>Heure de début *</span>
 						<select value={ values.starts_at } onChange={ ( e ) => set( { starts_at: e.target.value } ) }>
 							{ times.map( ( t ) => (
 								<option key={ t.value } value={ t.value }>
@@ -388,7 +395,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 					<label className="rt-field">
-						<span>Durée</span>
+						<span>Durée *</span>
 						<select value={ values.duration } onChange={ ( e ) => set( { duration: Number( e.target.value ) } ) }>
 							{ range( 30, event.max_duration, STEP ).map( ( m ) => (
 								<option key={ m } value={ m }>
@@ -399,7 +406,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 					</label>
 					<div />
 					<label className="rt-field">
-						<span>Joueureuses min</span>
+						<span>Joueureuses min *</span>
 						<select
 							value={ values.players_min }
 							onChange={ ( e ) => {
@@ -415,7 +422,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 					<label className="rt-field">
-						<span>Joueureuses max</span>
+						<span>Joueureuses max *</span>
 						<select
 							value={ values.players_max }
 							onChange={ ( e ) => {
@@ -433,7 +440,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 				</div>
 				<EndHint values={ values } day={ day } event={ event } />
 
-				<TagPicker label="Thèmes" items={ catalog.themes } value={ values.themes } onChange={ ( themes ) => set( { themes } ) } />
+				<TagPicker label="Thèmes *" items={ catalog.themes } value={ values.themes } onChange={ ( themes ) => set( { themes } ) } />
 				<TagPicker
 					label="Triggers warnings"
 					help="Les sujets sensibles qui peuvent apparaître. Touche un tag pour voir son explication."
@@ -443,15 +450,13 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 				/>
 				<TagPicker
 					label="Outils de sécurité émotionnelle"
-					help="Ceux que tu utiliseras à ta table."
+					help="Touche un tag pour voir son explication."
 					items={ catalog.safety }
 					value={ values.safety_tools }
 					onChange={ ( safety_tools ) => set( { safety_tools } ) } // eslint-disable-line camelcase
 				/>
 
-				<p className="rt-muted rt-small">
-					RésaTable choisit automatiquement un espace et une table libres pour ton horaire.
-				</p>
+				<p className="rt-muted rt-small">* Champs obligatoires</p>
 
 				{ errors.length > 0 && (
 					<ul className="rt-error">

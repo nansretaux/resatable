@@ -1,7 +1,7 @@
 import { eventDates } from './format';
 
 /** Nom, dates et lieu (cliquable si les orgas ont donné un lien, par exemple Google Maps). */
-export default function Hero( { event, count = 0 } ) {
+export default function Hero( { event } ) {
 	const placeName = event.location || ( event.location_url ? 'Voir le lieu' : '' );
 	return (
 		<header className="rt-hero">
@@ -16,10 +16,15 @@ export default function Hero( { event, count = 0 } ) {
 					) : (
 						<span className="rt-pill">{ placeName }</span>
 					) ) }
-				{ count > 0 && (
-					<span className="rt-pill">
-						{ count } table{ count > 1 ? 's proposées' : ' proposée' }
-					</span>
+				{ event.info_url && (
+					<a className="rt-pill rt-pill--link" href={ event.info_url } target="_blank" rel="noopener noreferrer">
+						🔗Plus d’infos
+					</a>
+				) }
+				{ event.ticket_url && (
+					<a className="rt-pill rt-pill--ticket" href={ event.ticket_url } target="_blank" rel="noopener noreferrer">
+						🎟️Billetterie
+					</a>
 				) }
 			</div>
 		</header>

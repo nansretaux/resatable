@@ -13,7 +13,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
 **Pour les orgas (administration WordPress, menu « RésaTable »)**
 
 - Événement sur un ou plusieurs jours, avec ses horaires. Un jour peut finir après minuit.
-- Lieu, avec un lien facultatif (Google Maps par exemple), et couleurs de la page : fond, texte, titres principaux et secondaires.
+- Lieu, avec un lien facultatif (Google Maps par exemple), boutons « Plus d'infos » et « Billetterie », rappel du contrôle des billets pour les joueureuses ou les MJ, et couleurs de la page : fond, texte, titres principaux et secondaires.
 - Espaces de jeu avec leur nombre de tables. Chaque espace peut avoir ses propres horaires, et se duplique en un clic.
 - Un événement se duplique aussi, pour préparer l'édition suivante : jours, espaces et options sont repris, sans les tables ni les personnes.
 - Préréglages des tables : durée maximale, nombre de joueureuses minimum et maximum.
@@ -32,7 +32,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
 
 **Pour les MJ (lien MJ secret)**
 
-- Créer une table : titre, univers, description, thèmes, TW, outils de sécurité, horaire, durée, nombre de places. La table est placée automatiquement.
+- Créer une table : titre, univers, description et au moins un thème (obligatoires, sauf l'univers), TW, outils de sécurité, horaire, durée, nombre de places. La table est placée automatiquement.
 - L'heure de fin s'affiche en direct, en rouge si elle dépasse la fermeture.
 - Si le créneau est plein, RésaTable explique pourquoi (espace fermé, tables prises et par qui, délai entre deux tables) et propose des solutions de rechange : d'autres horaires, ou une durée plus courte, réduite de 20 % au maximum.
 - Modifier ou annuler sa table, et voir la liste de ses inscrit·es.
@@ -70,7 +70,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
    - soit cliquer sur **Créer la page de réservation** : la page est créée en brouillon, avec le shortcode, et il n'y a plus qu'à la publier ;
    - soit coller le shortcode (par exemple `[resatable event="mimic-fest-2027"]`) dans la page de son choix. RésaTable la retrouve tout seul.
 3. Une fois la page trouvée, les liens apparaissent dans **Liens & Shortcodes** :
-   - **Lien MJ** : à ne donner qu'aux MJ. On peut en générer un nouveau à tout moment, l'ancien cesse alors de fonctionner.
+   - **Lien MJ** : à ne donner qu'aux MJ. Il permet de créer des tables.
    - **Lien joueureuses** : c'est simplement l'adresse de la page.
    - **Texte pour la billetterie** : prêt à coller dans HelloAsso (voir plus bas).
 
@@ -171,7 +171,7 @@ Pour tester RésaTable sur le vrai site sans que le public le voie :
 4. Passer le statut de l'événement à « Ouvert aux MJ » ou « Ouvert » pour les testeur·ses.
 5. Donner aux testeur·ses le lien (joueureuses ou MJ) et le mot de passe de la page.
 
-Pour l'ouverture au public : enlever le mot de passe de la page, ajouter la page au menu, et générer un nouveau lien MJ si l'ancien a trop circulé pendant les tests.
+Pour l'ouverture au public : enlever le mot de passe de la page, ajouter la page au menu.
 
 ## Adapter à son association
 

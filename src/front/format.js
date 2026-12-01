@@ -13,6 +13,8 @@ const shortDay = new Intl.DateTimeFormat( 'fr-FR', { weekday: 'short', day: 'num
 const capitalize = ( s ) => s.charAt( 0 ).toUpperCase() + s.slice( 1 );
 
 export const dayLong = ( date ) => capitalize( longDay.format( parseLocal( date ) ) );
+const yearDay = new Intl.DateTimeFormat( 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } );
+const dayYear = ( date ) => capitalize( yearDay.format( parseLocal( date ) ) );
 export const dayShort = ( date ) => capitalize( shortDay.format( parseLocal( date ) ) );
 
 /** « 14:30 » → « 14h30 », « 14:00 » → « 14h ». */
@@ -54,9 +56,12 @@ export function eventDates( days ) {
 		return '';
 	}
 	if ( days.length === 1 ) {
-		return dayLong( days[ 0 ].date );
+		return dayYear( days[ 0 ].date );
 	}
-	return `Du ${ dayLong( days[ 0 ].date ).toLowerCase() } au ${ dayLong( days[ days.length - 1 ].date ).toLowerCase() }`;
+	const first = days[ 0 ].date;
+	const last = days[ days.length - 1 ].date;
+	const from = first.slice( 0, 4 ) === last.slice( 0, 4 ) ? dayLong( first ) : dayYear( first );
+	return `Du ${ from.toLowerCase() } au ${ dayYear( last ).toLowerCase() }`;
 }
 
 export const FILL = {

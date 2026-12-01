@@ -90,18 +90,29 @@ wp_set_current_user( 0 );
 [ , $state ] = call( 'GET', '/resatable/v1/public/events/test-retours' );
 line( '6. état public', [ $state['event']['location_url'], $state['event']['color_bg'], $state['event']['color_text'] ] );
 
+$e2 = Events::get( $ev['id'] );
+$e2['settings'] = array_merge( $e2['settings'], [ 'info_url' => 'mimicfest.com/infos', 'ticket_url' => 'https://www.helloasso.com/x', 'ticket_players' => true ] );
+Events::save( $e2, $ev['id'] );
+[ , $state ] = call( 'GET', '/resatable/v1/public/events/test-retours' );
+line( '6b. liens et billets', array_intersect_key( $state['event'], array_flip( [ 'info_url', 'ticket_url', 'ticket_players', 'ticket_gms', 'page_url' ] ) ) );
+$e2['settings']['ticket_url'] = 'javascript:alert(1)';
+$bad = Events::save( $e2, $ev['id'] );
+line( '6c. lien dangereux refusé', is_wp_error( $bad ) ? $bad->get_error_message() : 'ACCEPTÉ : ' . $bad['settings']['ticket_url'] );
+
 // 7. Raisons précises des refus.
 global $wpdb;
 $mj   = $wpdb->get_var( $wpdb->prepare( 'SELECT gm_token FROM ' . Events::table( 'events' ) . ' WHERE id = %d', $ev['id'] ) );
 $base = '/resatable/v1/public/events/test-retours';
 $gm   = fn( $p ) => rt_login( 'test-retours', $p, true );
-$game = fn( $day, $start, $dur, $title = 'Partie' ) => [ 'title' => $title, 'universe' => 'Test', 'duration' => $dur, 'players_min' => 2, 'players_max' => 4, 'starts_at' => "$day $start" ];
+$game = fn( $day, $start, $dur, $title = 'Partie' ) => [ 'title' => $title, 'universe' => 'Test', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => $dur, 'players_min' => 2, 'players_max' => 4, 'starts_at' => "$day $start" ];
 $why  = function ( $res ) {
 	$d = $res[1];
 	return $res[0] . ' ' . ( $d['message'] ?? 'ok' ) . ( ! empty( $d['data']['details'] ) ? ' | ' . implode( ' | ', $d['data']['details'] ) : '' );
 };
 call( 'POST', "$base/games", $game( $d1, '10:00', 180, 'Matinée' ), $gm( 'Ana' ) ); // Cave 10h–13h ou Grande salle
 call( 'POST', "$base/games", $game( $d1, '10:00', 180, 'Matinée bis' ), $gm( 'Bea' ) );
+$bad = call( 'POST', "$base/games", array_merge( $game( $d1, '10:00', 60 ), [ 'description' => ' ', 'themes' => [ 'inconnu' ] ] ), $gm( 'Cid' ) );
+line( '7. description et thème obligatoires', $bad[0] . ' ' . $bad[1]['message'] );
 line( '7a. 10h–13h, tout est pris', $why( call( 'POST', "$base/games", $game( $d1, '10:00', 180 ), $gm( 'Cid' ) ) ) );
 line( '7b. 13h juste après (délai de 15 min)', $why( call( 'POST', "$base/games", $game( $d1, '13:00', 60 ), $gm( 'Cid' ) ) ) );
 line( '7c. jour 2 à 19h, 2h (fin de l’événement)', $why( call( 'POST', "$base/games", $game( $d2, '19:00', 120 ), $gm( 'Cid' ) ) ) );

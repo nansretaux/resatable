@@ -2,7 +2,7 @@
 // Tout est préfixé par .rt-scope pour ne pas subir (ni modifier) les styles du thème du site.
 
 .rt-scope {
-	--rt-bg: #121214;
+	--rt-bg: #110713;
 	--rt-surface: #1c1c20;
 	--rt-surface-2: #26262c;
 	--rt-border: #34343c;
@@ -282,6 +282,12 @@
 
 		&--red {
 			color: var(--rt-red);
+		}
+	}
+
+	@media (min-width: 860px) {
+		.rt-badge-ok--mobile {
+			display: none;
 		}
 	}
 
@@ -646,6 +652,71 @@
 		}
 	}
 
+	.rt-booked {
+		position: relative;
+		display: flex;
+		gap: 2px;
+		width: 100%;
+
+		> .rt-btn:first-child {
+			flex: 1;
+			border-radius: 999px 0 0 999px;
+			cursor: default;
+		}
+	}
+
+	.rt-btn--arrow {
+		border-radius: 0 999px 999px 0;
+		padding: 10px 16px;
+	}
+
+	.rt-menu {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 8px);
+		padding: 6px;
+		border-radius: 12px;
+		background: var(--rt-surface-2);
+		border: 1px solid var(--rt-border);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+		z-index: 2;
+
+		button,
+		button:hover,
+		button:focus {
+			padding: 10px 14px;
+			border-radius: 8px;
+			color: var(--rt-red);
+			white-space: nowrap;
+		}
+
+		button:hover {
+			background: var(--rt-surface);
+		}
+	}
+
+	.rt-tone--green {
+		color: var(--rt-green);
+	}
+
+	.rt-tone--orange {
+		color: var(--rt-orange);
+	}
+
+	.rt-tone--red {
+		color: var(--rt-red);
+	}
+
+	.rt-card__tools {
+		display: flex;
+		flex: none;
+		margin: -8px -8px 0 0;
+
+		.rt-star {
+			margin: 0;
+		}
+	}
+
 	.rt-owner {
 		display: flex;
 		justify-content: space-between;
@@ -711,9 +782,22 @@
 		font-size: 15px;
 	}
 
+	.rt-pill--ticket,
+	.rt-pill--ticket:hover,
+	.rt-pill--ticket:focus {
+		background: var(--rt-primary);
+		color: var(--rt-on-primary);
+		font-weight: 700;
+		text-decoration: none;
+	}
+
 	.rt-pill--link {
 		text-decoration: underline;
 		text-underline-offset: 3px;
+	}
+
+	.rt-welcome__ticket {
+		flex-basis: 100%;
 	}
 
 	.rt-section__head {
@@ -809,8 +893,16 @@
 	}
 
 	.rt-slot__title {
+		display: flex;
+		gap: 6px;
+		min-width: 0;
 		font-size: 16px;
 		font-weight: 700;
+	}
+
+	.rt-slot .rt-slot__gm {
+		flex: none;
+		overflow: visible;
 	}
 
 	.rt-timeline {
@@ -996,20 +1088,30 @@
 		}
 
 		&__hour {
-			font-size: 30px;
-			font-weight: 900;
-			line-height: 1;
-			letter-spacing: -0.02em;
+			font-size: 18px;
+			font-weight: 700;
 		}
 
-		&__until,
 		&__themes {
 			color: var(--rt-muted);
 			font-size: 14px;
 		}
 
-		&__until {
-			margin-top: 4px;
+		// Boutons sur la carte : ordinateur seulement.
+		&__actions {
+			display: none;
+			margin-top: 14px;
+			cursor: default;
+
+			@media (min-width: 860px) {
+				display: block;
+			}
+
+			.rt-booked > .rt-btn:first-child {
+				flex: 1;
+				border-radius: 999px 0 0 999px;
+				cursor: default;
+			}
 		}
 
 		&__fill {
@@ -1053,9 +1155,10 @@
 		}
 
 		&__title {
-			font-size: 20px;
-			font-weight: 700;
-			line-height: 1.25;
+			font-size: 22px;
+			font-weight: 900;
+			line-height: 1.2;
+			overflow-wrap: anywhere;
 		}
 
 		&__link,
@@ -1304,47 +1407,6 @@
 		}
 	}
 
-	.rt-booked {
-		position: relative;
-		display: flex;
-		gap: 2px;
-		width: 100%;
-
-		> .rt-btn:first-child {
-			flex: 1;
-			border-radius: 999px 0 0 999px;
-			cursor: default;
-		}
-	}
-
-	.rt-btn--arrow {
-		border-radius: 0 999px 999px 0;
-		padding: 10px 16px;
-	}
-
-	.rt-menu {
-		position: absolute;
-		right: 0;
-		bottom: calc(100% + 8px);
-		padding: 6px;
-		border-radius: 12px;
-		background: var(--rt-surface-2);
-		border: 1px solid var(--rt-border);
-		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-
-		button,
-		button:hover,
-		button:focus {
-			padding: 10px 14px;
-			border-radius: 8px;
-			color: var(--rt-red);
-			white-space: nowrap;
-		}
-
-		button:hover {
-			background: var(--rt-surface);
-		}
-	}
 }
 
 @media (prefers-reduced-motion: reduce) {

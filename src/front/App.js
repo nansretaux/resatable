@@ -117,7 +117,13 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 
 	// Lien du mail collé dans un onglet déjà ouvert sur la page : seul le « # » change, on recharge.
 	useEffect( () => {
-		const onHash = () => readLoginLink() && window.location.reload();
+		const onHash = () => {
+			if ( readLoginLink() ) {
+				window.location.reload();
+			} else if ( readHashId() ) {
+				setDetailId( readHashId() ); // Lien de table partagé, collé dans un onglet déjà ouvert.
+			}
+		};
 		window.addEventListener( 'hashchange', onHash );
 		return () => window.removeEventListener( 'hashchange', onHash );
 	}, [] );
@@ -190,7 +196,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 	const detail = detailId ? games.find( ( g ) => g.id === detailId ) : null;
 
 	const allTables = ( interactive ) => (
-		<Section title="Toutes les tables" id={ `rt-all-${ slug }` }>
+		<Section title={ `Toutes les tables (${ games.length })` } id={ `rt-all-${ slug }` }>
 			<Filters
 				filters={ activeFilters }
 				withFavorites={ interactive && !! me }
@@ -222,6 +228,13 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 								booked={ interactive && isBooked( g.id ) }
 								onOpen={ interactive ? openDetail : undefined }
 								onFavorite={ interactive ? toggleFavorite : undefined }
+								pageUrl={ event.page_url }
+								onNotify={ notify }
+								booking={
+									interactive
+										? { me, eventOpen, busy, onBook: book, onUnbook: unbook, onEdit: openEdit, onCancel: askCancel }
+										: undefined
+								}
 							/>
 						) ) }
 					</div>
@@ -234,8 +247,9 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 		return (
 			<ThemeVars.Provider value={ themeVars }>
 				<div className="rt-scope rt-app rt-app--list" style={ themeVars }>
-					<Hero event={ event } count={ games.length } />
+					<Hero event={ event } />
 					{ allTables( false ) }
+					<Toast toast={ toast } />
 				</div>
 			</ThemeVars.Provider>
 		);
@@ -338,7 +352,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					</p>
 				) }
 
-				<Hero event={ event } count={ games.length } />
+				<Hero event={ event } />
 
 				<div className="rt-welcome">
 					{ me ? (
@@ -361,6 +375,19 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 								M’identifier
 							</button>
 						</>
+					) }
+					{ ( gmContext ? event.ticket_gms : event.ticket_players ) && (
+						<p className="rt-welcome__ticket">
+							🎟️L’accès aux tables nécessite un billet.
+							{ event.ticket_url && (
+								<>
+									{ ' ' }
+									<a className="rt-link" href={ event.ticket_url } target="_blank" rel="noopener noreferrer">
+										Voir billetterie.
+									</a>
+								</>
+							) }
+						</p>
 					) }
 				</div>
 
@@ -445,6 +472,8 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 						onUnbook={ unbook }
 						onEdit={ openEdit }
 						onCancel={ askCancel }
+						pageUrl={ event.page_url }
+						onNotify={ notify }
 						onHelp={ ( section ) => setHelp( { section } ) }
 					/>
 				) }

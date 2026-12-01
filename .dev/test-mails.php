@@ -67,14 +67,14 @@ call( 'DELETE', "$base/games/$fdm/booking", null, $player );
 $flush( '2. désinscription (info au ou à la MJ)' );
 
 $d1 = $ev['days'][0]['date'];
-$r  = call( 'POST', "$base/games", [ 'title' => 'Nouvelle table de Morgane', 'universe' => 'Kult', 'duration' => 120, 'players_min' => 3, 'players_max' => 5, 'starts_at' => "$d1 16:00", 'triggers' => [ 'gore' ], 'safety_tools' => [ 'carte-x' ] ], $gm );
+$r  = call( 'POST', "$base/games", [ 'title' => 'Nouvelle table de Morgane', 'universe' => 'Kult', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => 120, 'players_min' => 3, 'players_max' => 5, 'starts_at' => "$d1 16:00", 'triggers' => [ 'gore' ], 'safety_tools' => [ 'carte-x' ] ], $gm );
 $new = $r['saved'];
 $flush( '3. création de table (récap au ou à la MJ)' );
 
 call( 'POST', "$base/games/$new/booking", null, $player );
 $mails = [];
 $g = array_column( $r['games'], null, 'id' )[ $new ];
-call( 'PUT', "$base/games/$new", [ 'title' => $g['title'], 'universe' => 'Kult', 'duration' => 120, 'players_min' => 3, 'players_max' => 5, 'starts_at' => "$d1 21:00" ], $gm );
+call( 'PUT', "$base/games/$new", [ 'title' => $g['title'], 'universe' => 'Kult', 'description' => 'Une partie de test.', 'themes' => [ 'horreur' ], 'duration' => 120, 'players_min' => 3, 'players_max' => 5, 'starts_at' => "$d1 21:00" ], $gm );
 $flush( '4. MJ déplace sa table (info aux inscrit·es)' );
 
 call( 'DELETE', "$base/games/$new", null, $gm );

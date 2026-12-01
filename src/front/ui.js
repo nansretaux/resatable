@@ -29,6 +29,11 @@ const IconClose = () => (
 		<path d="M6 6l12 12M18 6L6 18" />
 	</svg>
 );
+const IconShare = () => (
+	<svg { ...svg } width="22" height="22">
+		<path d="M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1" />
+	</svg>
+);
 const IconStar = ( { on } ) => (
 	<svg { ...svg } width="24" height="24" strokeWidth={ 1.8 } fill={ on ? 'currentColor' : 'none' }>
 		<path d="M12 3l2.8 5.8 6.2.9-4.500 4.400 1.100 6.300L12 17.400l-5.600 3 1.100-6.300L3 9.700l6.200-.9z" />
@@ -129,6 +134,34 @@ export function Star( { on, onClick, title } ) {
 			} }
 		>
 			<IconStar on={ on } />
+		</button>
+	);
+}
+
+/** Partage le lien d'une table : menu du téléphone, sinon copie du lien. */
+export function Share( { game, url, onCopied } ) {
+	const share = async ( e ) => {
+		e.stopPropagation();
+		const link = `${ url || window.location.href.split( '#' )[ 0 ] }#table-${ game.id }`;
+		if ( window.navigator.share && window.matchMedia?.( '(pointer: coarse)' ).matches ) {
+			try {
+				await window.navigator.share( { title: game.title, url: link } );
+			} catch {
+				// Partage fermé sans choisir.
+			}
+			return;
+		}
+		try {
+			await window.navigator.clipboard.writeText( link );
+			onCopied( 'Lien de la table copié.', 'success' );
+		} catch {
+			// eslint-disable-next-line no-alert
+			window.prompt( 'Copie ce lien :', link );
+		}
+	};
+	return (
+		<button type="button" className="rt-star rt-share" aria-label={ `Partager « ${ game.title } »` } title="Partager" onClick={ share }>
+			<IconShare />
 		</button>
 	);
 }

@@ -169,7 +169,13 @@ class Games {
 			}
 		}
 
+		if ( '' === trim( sanitize_textarea_field( (string) ( $in['description'] ?? '' ) ) ) ) {
+			$errors[] = 'Écris une description.';
+		}
 		$pick = fn( $key, $list ) => array_values( array_intersect( array_map( 'strval', (array) ( $in[ $key ] ?? [] ) ), array_keys( $list ) ) );
+		if ( $catalog['themes'] && ! $pick( 'themes', $catalog['themes'] ) ) {
+			$errors[] = 'Choisis au moins un thème.';
+		}
 
 		if ( $errors ) {
 			return new WP_Error(

@@ -1,5 +1,5 @@
 import { useState } from '@wordpress/element';
-import { Confirm, Modal, Star } from './ui';
+import { Confirm, Modal, Share, Star } from './ui';
 import { FILL, dayLong, duration, eventDayOf, hour } from './format';
 
 export function FillBadge( { game } ) {
@@ -44,11 +44,22 @@ export function Seats( { game } ) {
 	);
 }
 
+/** Y a-t-il une action possible depuis la carte ? (sinon la carte ne montre pas de bouton désactivé) */
+function canAct( game, { me, eventOpen } ) {
+	if ( me && game.gm.id === me.id ) {
+		return true;
+	}
+	if ( game.ended ) {
+		return false;
+	}
+	return !! me?.bookings.includes( game.id ) || ( eventOpen && game.fill !== 'full' && game.fill !== 'full_online' );
+}
+
 /**
  * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
  * et montre le début de la description à la place.
  */
-export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite } ) {
+export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking } ) {
 	const readOnly = ! onOpen;
 	const themes = game.themes
 		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
@@ -62,27 +73,27 @@ export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite 
 		>
 			<div className="rt-card__top">
 				<div>
-					<div className="rt-card__hour">{ hour( game.starts_at ) }</div>
-					<div className="rt-card__until">
-						jusqu’à { hour( game.ends_at ) }, { duration( game.duration ) }
-					</div>
+					<h3 className="rt-card__title">
+						{ readOnly ? (
+							game.title
+						) : (
+							<button type="button" className="rt-card__link" onClick={ () => onOpen( game.id ) }>
+								{ game.title }
+							</button>
+						) }
+					</h3>
+					<p className="rt-card__sub">
+						{ game.universe && `${ game.universe }, ` }MJ { game.gm.pseudo }
+					</p>
 				</div>
-				{ ! readOnly && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
+				<div className="rt-card__tools">
+					<Share game={ game } url={ pageUrl } onCopied={ onNotify } />
+					{ ! readOnly && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
+				</div>
 			</div>
-			<div>
-				<h3 className="rt-card__title">
-					{ readOnly ? (
-						game.title
-					) : (
-						<button type="button" className="rt-card__link" onClick={ () => onOpen( game.id ) }>
-							{ game.title }
-						</button>
-					) }
-				</h3>
-				<p className="rt-card__sub">
-					{ game.universe && `${ game.universe }, ` }MJ { game.gm.pseudo }
-				</p>
-			</div>
+			<p className="rt-card__hour">
+				{ hour( game.starts_at ) } - { hour( game.ends_at ) } ({ duration( game.duration ) })
+			</p>
 			{ readOnly && game.description && <p className="rt-card__desc">{ game.description }</p> }
 			{ themes.length > 0 && <p className="rt-card__themes">{ themes.join( ', ' ) }</p> }
 			<div className="rt-card__bottom">
@@ -92,10 +103,17 @@ export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite 
 					<>
 						<Seats game={ game } />
 						<div className="rt-card__fill">
-							<span>{ seatsLabel( game ) }</span>
-							{ booked && <span className="rt-badge-ok">Inscrit·e ✓</span> }
+							<span className={ `rt-tone--${ FILL[ game.fill ].tone }` }>{ seatsLabel( game ) }</span>
+							{ booked && <span className={ `rt-badge-ok${ booking ? ' rt-badge-ok--mobile' : '' }` }>Inscrit·e ✓</span> }
 						</div>
 					</>
+				) }
+				{ booking && canAct( game, booking ) && (
+					// Sur ordinateur seulement ; sur téléphone, les boutons sont dans la fiche.
+					// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+					<div className="rt-card__actions" onClick={ ( e ) => e.stopPropagation() }>
+						<BookingArea game={ game } booked={ booked } { ...booking } />
+					</div>
 				) }
 			</div>
 		</article>
@@ -210,7 +228,7 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 	);
 }
 
-export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp } ) {
+export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp, pageUrl, onNotify } ) {
 	const day = eventDayOf( game.starts_at, days );
 	const themes = game.themes.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id );
 	const isOwner = me && game.gm.id === me.id;
@@ -241,7 +259,10 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 						{ game.universe && <p className="rt-detail__universe">{ game.universe }</p> }
 						<p>MJ : { game.gm.pseudo }</p>
 					</div>
-					<Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } />
+					<div className="rt-card__tools">
+						<Share game={ game } url={ pageUrl } onCopied={ onNotify } />
+						<Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } />
+					</div>
 				</div>
 
 				<dl className="rt-facts">
@@ -256,7 +277,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 							{ game.space.name }
 							{ game.space.location && ` (${ game.space.location })` }
 						</dt>
-						<dd>Table n°{ game.spot }</dd>
+						<dd>Table { game.spot }</dd>
 					</div>
 				</dl>
 
@@ -264,7 +285,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 					<div className="rt-detail__seats">
 						<Seats game={ game } />
 						<p>
-							<strong>{ seatsLabel( game ) }</strong>{ ' ' }
+							<strong className={ `rt-tone--${ FILL[ game.fill ].tone }` }>{ seatsLabel( game ) }</strong>{ ' ' }
 							<span className="rt-muted">
 								({ game.booked }/{ game.players_max } inscrit·es, minimum { game.players_min })
 							</span>
