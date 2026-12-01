@@ -223,6 +223,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 							<GameCard
 								key={ g.id }
 								game={ g }
+								catalog={ catalog }
 								favorite={ interactive && isFavorite( g.id ) }
 								booked={ interactive && isBooked( g.id ) }
 								onOpen={ interactive ? openDetail : undefined }

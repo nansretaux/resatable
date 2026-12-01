@@ -74,11 +74,6 @@ export default function EventPage( { id, onBack } ) {
 					</Button>
 					<h1>{ board.event.name }</h1>
 				</div>
-				{ board.event.links && (
-					<Button variant="primary" href={ board.event.links.desk } target="_blank" rel="noreferrer">
-						Ouvrir la gestion des réservations
-					</Button>
-				) }
 				<div className="rt-header__stats">
 					<span>
 						<strong>{ board.games.length }</strong> tables

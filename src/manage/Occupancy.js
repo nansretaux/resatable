@@ -1,9 +1,9 @@
 import { useState } from '@wordpress/element';
-import { addMinutes, dayShort, eventDayOf, hour, minutesBetween, spaceWindow, windowOf } from './time';
+import { addMinutes, dayShort, duration, eventDayOf, hour, minutesBetween, spaceWindow, windowOf } from './time';
 
 /**
  * Grille d'occupation : une ligne par table de chaque espace, l'axe horizontal est le temps de la journée.
- * Gris : espace fermé. Vert : libre (cliquer pour créer une table). Rouge : table prévue (cliquer pour la modifier).
+ * Gris : espace fermé. Vert : libre (cliquer pour créer une table). Gris très foncé : table prévue (cliquer pour la modifier).
  */
 export default function Occupancy( { data, onCreateAt, onEdit } ) {
 	const { event, games } = data;
@@ -101,13 +101,14 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 													type="button"
 													key={ g.id }
 													className="rt-occ__game"
-													style={ { left: `${ pct( g.starts_at ) }%`, width: `${ pct( g.ends_at ) - pct( g.starts_at ) }%` } }
+													// 2 px de vert de chaque côté, comme en haut et en bas.
+													style={ { left: `calc(${ pct( g.starts_at ) }% + 2px)`, width: `calc(${ pct( g.ends_at ) - pct( g.starts_at ) }% - 4px)` } }
 													title={ `${ g.title } · MJ ${ g.gm.pseudo } · ${ hour( g.starts_at ) }–${ hour( g.ends_at ) } · ${ g.booked }/${ g.players_max }` }
 													onClick={ () => onEdit( g ) }
 												>
 													<strong>{ g.title }</strong>
 													<span>
-														{ hour( g.starts_at ) } · { g.booked }/{ g.players_max }
+														{ hour( g.starts_at ) } à { hour( g.ends_at ) } ({ duration( g.duration ) }) · { g.booked }/{ g.players_max }
 													</span>
 												</button>
 											) ) }

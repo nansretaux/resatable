@@ -98,7 +98,7 @@ C'est simple, mais peu sécurisé : quelqu'un qui connaît le mail d'une personn
 
 Le lien **Gestion des réservations**, dans « Liens & Shortcodes », ouvre une page où les orgas gèrent tout sans compte WordPress :
 
-- occupation des espaces, tables, MJ et joueureuses ;
+- occupation des espaces, tables, joueureuses et MJ ;
 - création, modification et annulation de tables, avec les conflits signalés dès la saisie ;
 - inscription d'une personne sur place, mail facultatif, y compris sur les places gardées par le plafond, dans la limite du maximum de la table ;
 - suppression d'une personne.

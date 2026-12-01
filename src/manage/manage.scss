@@ -57,7 +57,8 @@
 		}
 
 		.is-busy {
-			background: var(--rt-red);
+			background: #1b1b1f;
+			border: 1px solid var(--rt-muted);
 		}
 	}
 
@@ -141,7 +142,7 @@
 		min-width: 0;
 		padding: 2px 8px;
 		border-radius: 6px;
-		background: #b3202a;
+		background: #1b1b1f;
 		color: #fff;
 		font-size: 13px;
 		line-height: 1.25;
@@ -155,7 +156,7 @@
 	}
 
 	.rt-occ__game:hover {
-		filter: brightness(1.15);
+		background: #2e2e34;
 	}
 
 	// MJ et joueureuses
@@ -200,6 +201,24 @@
 				font-size: 12px;
 			}
 		}
+	}
+
+	// Pseudo, inscriptions, tables menées : couleur du texte.
+	td .rt-link--text,
+	td .rt-link--text:hover,
+	td .rt-link--text:focus {
+		color: var(--rt-text);
+	}
+
+	.rt-people__games {
+		color: var(--rt-text);
+	}
+
+	.rt-trash,
+	.rt-trash:hover,
+	.rt-trash:focus {
+		color: var(--rt-red);
+		vertical-align: middle;
 	}
 
 	.rt-people__actions {

@@ -10,8 +10,7 @@ import GameEditor from './GameEditor';
 const TABS = [
 	{ id: 'occupancy', label: 'Occupation' },
 	{ id: 'games', label: 'Tables' },
-	{ id: 'gms', label: 'MJ' },
-	{ id: 'players', label: 'Joueureuses' },
+	{ id: 'people', label: 'Joueureuses & MJs' },
 ];
 
 const ACTOR_KEY = 'resatable:gestion:prenom';
@@ -48,14 +47,14 @@ function ActorForm( { initial, onSave, onClose } ) {
 }
 
 /** Ajout d'une personne : mail facultatif (⚡ sans mail). */
-function NewPerson( { onCreate, onClose, busy, error, isGm } ) {
+function NewPerson( { onCreate, onClose, busy, error } ) {
 	const [ draft, setDraft ] = useState( { pseudo: '', email: '' } );
 	return (
-		<Modal title={ isGm ? 'Ajouter un·e MJ' : '⚡ Inscrire quelqu’un' } onClose={ onClose } className="rt-modal--small">
+		<Modal title="⚡ Inscrire quelqu’un" onClose={ onClose } className="rt-modal--small">
 			<form
 				onSubmit={ ( e ) => {
 					e.preventDefault();
-					onCreate( { ...draft, is_gm: isGm } );
+					onCreate( draft );
 				} }
 			>
 				<label className="rt-field">
@@ -96,7 +95,7 @@ export default function Manage( { slug, token, themeVars } ) {
 	const [ tab, setTab ] = useState( 'occupancy' );
 	const [ personId, setPersonId ] = useState( null );
 	const [ editor, setEditor ] = useState( null ); // { gameId } ou { initial }
-	const [ adding, setAdding ] = useState( null ); // { isGm }
+	const [ adding, setAdding ] = useState( false );
 	const [ confirm, setConfirm ] = useState( null ); // { title, message, label, action, done }
 	const [ error, setError ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
@@ -191,7 +190,7 @@ export default function Manage( { slug, token, themeVars } ) {
 			<header className="rt-manage__head">
 				<h1 className="rt-h1">Gestion des réservations</h1>
 				<div className="rt-manage__actions">
-					<button type="button" className="rt-btn rt-btn--secondary" onClick={ () => setAdding( { isGm: false } ) }>
+					<button type="button" className="rt-btn rt-btn--secondary" onClick={ () => setAdding( true ) }>
 						⚡ Inscrire quelqu’un
 					</button>
 					<button type="button" className="rt-btn rt-btn--primary" onClick={ () => setEditor( { initial: null } ) }>
@@ -226,19 +225,8 @@ export default function Manage( { slug, token, themeVars } ) {
 						<Occupancy data={ data } onEdit={ ( g ) => setEditor( { gameId: g.id } ) } onCreateAt={ ( initial ) => setEditor( { initial } ) } />
 					) }
 					{ tab === 'games' && <Tables data={ data } notify={ notify } onEdit={ ( g ) => setEditor( { gameId: g.id } ) } onCancel={ cancelGame } /> }
-					{ ( tab === 'gms' || tab === 'players' ) && (
-						<People
-							key={ tab }
-							data={ data }
-							mode={ tab === 'gms' ? 'gm' : 'players' }
-							api={ api }
-							run={ run }
-							ask={ ask }
-							busy={ busy }
-							onOpen={ openPerson }
-							onEditGame={ ( g ) => setEditor( { gameId: g.id } ) }
-							onAdd={ () => setAdding( { isGm: tab === 'gms' } ) }
-						/>
+					{ tab === 'people' && (
+						<People data={ data } api={ api } run={ run } ask={ ask } busy={ busy } onOpen={ openPerson } onEditGame={ ( g ) => setEditor( { gameId: g.id } ) } />
 					) }
 				</>
 			) }
@@ -271,17 +259,16 @@ export default function Manage( { slug, token, themeVars } ) {
 
 			{ adding && (
 				<NewPerson
-					isGm={ adding.isGm }
 					busy={ busy }
 					error={ error }
 					onClose={ () => {
-						setAdding( null );
+						setAdding( false );
 						setError( null );
 					} }
 					onCreate={ async ( draft ) => {
 						const next = await run( () => api.addPerson( draft ) );
 						if ( next ) {
-							setAdding( null );
+							setAdding( false );
 							openPerson( next.saved );
 						}
 					} }

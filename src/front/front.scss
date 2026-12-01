@@ -470,7 +470,10 @@
 	}
 
 	.rt-endhint {
-		margin: -4px 0 14px;
+		display: block;
+		margin-top: 4px;
+		color: var(--rt-muted);
+		font-size: 13px;
 	}
 
 	// Conflit pendant la saisie : encart rouge clair, texte rouge foncé.
@@ -814,13 +817,16 @@
 		font-size: 15px;
 	}
 
-	.rt-pill--ticket,
-	.rt-pill--ticket:hover,
-	.rt-pill--ticket:focus {
+	// Plus précis que les règles de liens du thème, qui soulignent.
+	.rt-pills a.rt-pill--info,
+	.rt-pills a.rt-pill--ticket {
+		text-decoration: none;
+	}
+
+	.rt-pills a.rt-pill--ticket {
 		background: var(--rt-primary);
 		color: var(--rt-on-primary);
 		font-weight: 700;
-		text-decoration: none;
 	}
 
 	.rt-pill--link {
@@ -1122,6 +1128,11 @@
 		&__hour {
 			font-size: 18px;
 			font-weight: 700;
+		}
+
+		&__themes {
+			color: var(--rt-muted);
+			font-size: 14px;
 		}
 
 		// Boutons sur la carte : ordinateur seulement.

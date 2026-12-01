@@ -314,12 +314,12 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						</div>
 						<div className="rt-preview__slot" style={ { background: event.color_primary, color: textOn( event.color_primary ) } }>
 							<strong>Le manoir des brumes</strong>
-							<span>10h30 à 14h30</span>
+							<span>10h30 à 14h30 (4h)</span>
 							<span>Grande salle, table 1</span>
 						</div>
 						<div className="rt-preview__slot" style={ { background: event.color_secondary, color: textOn( event.color_secondary ) } }>
 							<strong>Chasse au trésor 📖MJ</strong>
-							<span>15h à 18h</span>
+							<span>15h à 18h (3h)</span>
 							<span>Chapiteau, table 1</span>
 						</div>
 						<div className="rt-preview__text">Le texte des tables, des filtres et des popups.</div>

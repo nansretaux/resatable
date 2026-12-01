@@ -221,6 +221,7 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 								</option>
 							) ) }
 						</select>
+						{ conflicts.length === 0 && <small className="rt-endhint">Fin : { hour( addMinutes( v.starts_at, Number( v.duration ) ) ) }.</small> }
 					</Field>
 					<Field label="Emplacement">
 						<select value={ v.place } onChange={ ( e ) => set( { place: e.target.value } ) }>
@@ -235,7 +236,6 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 						</select>
 					</Field>
 				</div>
-				{ conflicts.length === 0 && <p className="rt-muted rt-small rt-endhint">Fin : { hour( addMinutes( v.starts_at, Number( v.duration ) ) ) }.</p> }
 				<ConflictBox
 					conflicts={ conflicts }
 					alternatives={ alternatives }

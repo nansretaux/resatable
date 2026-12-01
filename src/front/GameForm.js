@@ -381,6 +381,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 								</option>
 							) ) }
 						</select>
+						{ conflicts.length === 0 && endsAt && <small className="rt-endhint">Ta table finira à { hour( endsAt ) }.</small> }
 					</label>
 					<div />
 					<label className="rt-field">
@@ -416,7 +417,6 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 				</div>
-				{ conflicts.length === 0 && endsAt && <p className="rt-muted rt-small rt-endhint">Ta table finira à { hour( endsAt ) }.</p> }
 				<ConflictBox
 					conflicts={ conflicts }
 					alternatives={ fixes }

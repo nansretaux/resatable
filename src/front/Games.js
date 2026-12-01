@@ -1,4 +1,4 @@
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { Confirm, Modal, Share, Star } from './ui';
 import { FILL, dayLong, duration, eventDayOf, hour } from './format';
 
@@ -46,8 +46,11 @@ function canAct( game, { me, eventOpen } ) {
  * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
  * et montre le début de la description à la place.
  */
-export function GameCard( { game, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions } ) {
+export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions } ) {
 	const readOnly = ! onOpen;
+	const themes = game.themes
+		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
+		.slice( 0, 3 );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
@@ -78,6 +81,7 @@ export function GameCard( { game, favorite, booked, onOpen, onFavorite, pageUrl,
 			<p className="rt-card__hour">
 				{ hour( game.starts_at ) } - { hour( game.ends_at ) } ({ duration( game.duration ) })
 			</p>
+			{ themes.length > 0 && <p className="rt-card__themes">{ themes.join( ', ' ) }</p> }
 			{ readOnly && game.description && <p className="rt-card__desc">{ game.description }</p> }
 			<div className="rt-card__bottom">
 				{ game.ended ? (
@@ -143,6 +147,31 @@ function InfoTags( { ids, items } ) {
 function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onEdit, onCancel } ) {
 	const [ menu, setMenu ] = useState( false );
 	const [ confirm, setConfirm ] = useState( false );
+	const menuRef = useRef();
+
+	// Le menu se ferme aussi en cliquant ailleurs, ou avec Échap (sans fermer la fiche).
+	useEffect( () => {
+		if ( ! menu ) {
+			return undefined;
+		}
+		const onDown = ( e ) => {
+			if ( ! menuRef.current?.contains( e.target ) ) {
+				setMenu( false );
+			}
+		};
+		const onKey = ( e ) => {
+			if ( e.key === 'Escape' ) {
+				e.stopPropagation();
+				setMenu( false );
+			}
+		};
+		document.addEventListener( 'mousedown', onDown );
+		document.addEventListener( 'keydown', onKey, true );
+		return () => {
+			document.removeEventListener( 'mousedown', onDown );
+			document.removeEventListener( 'keydown', onKey, true );
+		};
+	}, [ menu ] );
 
 	if ( me && game.gm.id === me.id ) {
 		return (
@@ -161,7 +190,7 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 	}
 	if ( booked ) {
 		return (
-			<div className="rt-booked">
+			<div className="rt-booked" ref={ menuRef }>
 				<span className="rt-btn rt-btn--success">Inscrit·e ✓</span>
 				<button
 					type="button"
@@ -174,7 +203,13 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 				</button>
 				{ menu && (
 					<div className="rt-menu">
-						<button type="button" onClick={ () => setConfirm( true ) }>
+						<button
+							type="button"
+							onClick={ () => {
+								setMenu( false );
+								setConfirm( true );
+							} }
+						>
 							Annuler mon inscription
 						</button>
 					</div>

@@ -162,12 +162,13 @@
 
 	.rt-copy {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: flex-start;
 		gap: 8px;
 		margin-bottom: 16px;
 
 		.components-base-control {
-			flex: 1;
+			flex: 1 1 260px;
 		}
 
 		.components-button {

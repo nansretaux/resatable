@@ -43,7 +43,7 @@ function Slot( { item, onOpen, style } ) {
 				{ gm && <span className="rt-slot__gm">📖MJ</span> }
 			</span>
 			<span>
-				{ hour( game.starts_at ) } à { hour( game.ends_at ) }
+				{ hour( game.starts_at ) } à { hour( game.ends_at ) } ({ duration( game.duration ) })
 			</span>
 			<span>{ place( game ) }</span>
 		</button>

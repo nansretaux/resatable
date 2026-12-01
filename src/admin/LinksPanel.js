@@ -16,7 +16,8 @@ export function ticketingText( event ) {
 	].join( '\n' );
 }
 
-function CopyField( { label, value, help, multiline = false } ) {
+/** open : bouton « Ouvrir » pour un lien ; children : autres boutons. */
+function CopyField( { label, value, help, multiline = false, open = false, children } ) {
 	const [ copied, setCopied ] = useState( false );
 
 	const copy = async () => {
@@ -46,6 +47,12 @@ function CopyField( { label, value, help, multiline = false } ) {
 			<Button variant="secondary" onClick={ copy }>
 				{ copied ? 'Copié !' : 'Copier' }
 			</Button>
+			{ open && (
+				<Button variant="primary" href={ value } target="_blank" rel="noreferrer">
+					Ouvrir
+				</Button>
+			) }
+			{ children }
 		</div>
 	);
 }
@@ -108,19 +115,23 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 					<CopyField
 						label="Lien joueureuses"
 						value={ event.links.players }
+						open
 					/>
 					<CopyField
 						label="Lien MJ"
 						value={ event.links.gm }
+						open
 					/>
 					<CopyField
 						label="Gestion des réservations (lien orga)"
 						value={ event.links.desk }
 						help="Pour gérer les inscriptions sans passer par WordPress."
-					/>
-					<Button variant="tertiary" isDestructive onClick={ confirmRegenerate }>
-						Générer un nouveau lien de gestion
-					</Button>
+						open
+					>
+						<Button variant="secondary" isDestructive disabled={ busy } onClick={ confirmRegenerate }>
+							Regénérer
+						</Button>
+					</CopyField>
 
 					<h2>Billetterie</h2>
 					<CopyField

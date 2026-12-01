@@ -1,5 +1,5 @@
 import { useState } from '@wordpress/element';
-import { Modal } from '../front/ui';
+import { IconTrash, Modal } from '../front/ui';
 import EmailPopup from './EmailPopup';
 import { dayShort, eventDayOf, hour } from '../front/format';
 
@@ -53,23 +53,38 @@ function EmailForm( { person, onSave, onClose, busy } ) {
 	);
 }
 
-/** Listes des MJ (mode « gm ») et des joueureuses (mode « players »). Un mail ne s'affiche qu'à la demande, dans une popup. */
-export default function People( { data, mode, api, run, ask, busy, onOpen, onEditGame, onAdd } ) {
+/** Tables d'une personne dans une colonne de la liste. */
+function GameLinks( { ids, games, days, onEdit } ) {
+	return games
+		.filter( ( g ) => ids.includes( g.id ) )
+		.map( ( g ) => (
+			<div key={ g.id } className="rt-people__games">
+				<button type="button" className="rt-link rt-link--text" onClick={ () => onEdit( g ) }>
+					{ g.title }
+				</button>{ ' ' }
+				<span className="rt-small">
+					{ dayShort( eventDayOf( g.starts_at, days ) ) } { hour( g.starts_at ) }–{ hour( g.ends_at ) }
+				</span>
+			</div>
+		) );
+}
+
+/** Joueureuses et MJ sur la même liste : on peut être les deux. Un mail ne s'affiche qu'à la demande, dans une popup. */
+export default function People( { data, api, run, ask, busy, onOpen, onEditGame } ) {
 	const { event, people, games } = data;
 	const [ q, setQ ] = useState( '' );
 	const [ sort, setSort ] = useState( { key: 'pseudo', dir: 'asc' } );
 	const [ emailFor, setEmailFor ] = useState( null );
 	const [ viewing, setViewing ] = useState( null );
-	const idsOf = ( p ) => ( mode === 'gm' ? p.gm_games : p.bookings );
 
 	const get = {
 		pseudo: ( p ) => p.pseudo,
 		quick: ( p ) => ( p.has_email ? 1 : 0 ), // Les ⚡ d'abord.
-		games: ( p ) => idsOf( p ).length,
+		bookings: ( p ) => p.bookings.length,
+		led: ( p ) => p.gm_games.length,
 		gm: ( p ) => ( p.is_gm ? 1 : 0 ),
 	}[ sort.key ];
 	const list = people
-		.filter( ( p ) => ( mode === 'gm' ? p.is_gm : true ) )
 		.filter( ( p ) => ! q || norm( p.pseudo ).includes( norm( q ) ) )
 		.sort( ( a, b ) => {
 			const va = get( a );
@@ -92,11 +107,8 @@ export default function People( { data, mode, api, run, ask, busy, onOpen, onEdi
 		<section className="rt-section">
 			<div className="rt-section__head">
 				<h2 className="rt-h2">
-					{ mode === 'gm' ? 'MJ' : 'Joueureuses' } ({ list.length })
+					Joueureuses &amp; MJs ({ list.length })
 				</h2>
-				<button type="button" className="rt-btn" onClick={ onAdd }>
-					{ mode === 'gm' ? 'Ajouter un·e MJ' : 'Ajouter une personne' }
-				</button>
 			</div>
 			<input type="search" className="rt-search rt-people__search" placeholder="Chercher un pseudo…" aria-label="Chercher un pseudo" value={ q } onChange={ ( e ) => setQ( e.target.value ) } />
 			<div className="rt-people">
@@ -105,8 +117,9 @@ export default function People( { data, mode, api, run, ask, busy, onOpen, onEdi
 						<tr>
 							{ head( 'Pseudo', 'pseudo' ) }
 							{ head( '⚡', 'quick' ) }
-							{ head( mode === 'gm' ? 'Tables menées' : 'Inscriptions', 'games' ) }
-							{ mode === 'players' && head( 'MJ', 'gm' ) }
+							{ head( 'Inscriptions', 'bookings' ) }
+							{ head( 'Tables menées', 'led' ) }
+							{ head( '📖MJ', 'gm' ) }
 							<th>
 								<span className="rt-sr">Actions</span>
 							</th>
@@ -115,44 +128,34 @@ export default function People( { data, mode, api, run, ask, busy, onOpen, onEdi
 					<tbody>
 						{ list.length === 0 && (
 							<tr>
-								<td colSpan={ 5 }>Personne pour l’instant.</td>
+								<td colSpan={ 6 }>Personne pour l’instant.</td>
 							</tr>
 						) }
 						{ list.map( ( p ) => (
 							<tr key={ p.id }>
 								<td>
-									<button type="button" className="rt-link" onClick={ () => onOpen( p.id ) }>
+									<button type="button" className="rt-link rt-link--text" onClick={ () => onOpen( p.id ) }>
 										{ p.pseudo }
 									</button>
 								</td>
 								<td>{ ! p.has_email && <span title="Sans mail : pas de confirmation ni de rappel">⚡</span> }</td>
 								<td>
-									{ games
-										.filter( ( g ) => idsOf( p ).includes( g.id ) )
-										.map( ( g ) => (
-											<div key={ g.id }>
-												<button type="button" className="rt-link" onClick={ () => onEditGame( g ) }>
-													{ g.title }
-												</button>{ ' ' }
-												<span className="rt-muted rt-small">
-													{ dayShort( eventDayOf( g.starts_at, event.days ) ) } { hour( g.starts_at ) }–{ hour( g.ends_at ) }
-												</span>
-											</div>
-										) ) }
+									<GameLinks ids={ p.bookings } games={ games } days={ event.days } onEdit={ onEditGame } />
 								</td>
-								{ mode === 'players' && (
-									<td>
-										<label className="rt-check">
-											<input
-												type="checkbox"
-												checked={ p.is_gm }
-												disabled={ busy }
-												aria-label={ `${ p.pseudo } est MJ` }
-												onChange={ ( e ) => run( () => api.updatePerson( p.id, { is_gm: e.target.checked } ) ) }
-											/>
-										</label>
-									</td>
-								) }
+								<td>
+									<GameLinks ids={ p.gm_games } games={ games } days={ event.days } onEdit={ onEditGame } />
+								</td>
+								<td>
+									<label className="rt-check">
+										<input
+											type="checkbox"
+											checked={ p.is_gm }
+											disabled={ busy }
+											aria-label={ `${ p.pseudo } est MJ` }
+											onChange={ ( e ) => run( () => api.updatePerson( p.id, { is_gm: e.target.checked } ) ) }
+										/>
+									</label>
+								</td>
 								<td className="rt-people__actions">
 									<button type="button" className="rt-link" onClick={ () => onOpen( p.id ) }>
 										Réserver
@@ -165,8 +168,8 @@ export default function People( { data, mode, api, run, ask, busy, onOpen, onEdi
 									<button type="button" className="rt-link" onClick={ () => setEmailFor( p ) }>
 										{ p.has_email ? 'Remplacer le mail' : 'Ajouter un mail' }
 									</button>
-									<button type="button" className="rt-link rt-link--danger" disabled={ busy } onClick={ () => remove( p ) }>
-										Supprimer
+									<button type="button" className="rt-icon-btn rt-trash" aria-label={ `Supprimer ${ p.pseudo }` } title="Supprimer" disabled={ busy } onClick={ () => remove( p ) }>
+										<IconTrash />
 									</button>
 								</td>
 							</tr>

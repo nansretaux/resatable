@@ -17,7 +17,7 @@ export default function Hero( { event } ) {
 						<span className="rt-pill">{ placeName }</span>
 					) ) }
 				{ event.info_url && (
-					<a className="rt-pill rt-pill--link" href={ event.info_url } target="_blank" rel="noopener noreferrer">
+					<a className="rt-pill rt-pill--info" href={ event.info_url } target="_blank" rel="noopener noreferrer">
 						🔗Plus d’infos
 					</a>
 				) }

@@ -29,9 +29,17 @@ const IconClose = () => (
 		<path d="M6 6l12 12M18 6L6 18" />
 	</svg>
 );
+export const IconTrash = () => (
+	<svg { ...svg } width="20" height="20">
+		<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+	</svg>
+);
 const IconShare = () => (
 	<svg { ...svg } width="22" height="22">
-		<path d="M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1" />
+		<circle cx="18" cy="5" r="3" />
+		<circle cx="6" cy="12" r="3" />
+		<circle cx="18" cy="19" r="3" />
+		<path d="M8.600 10.500l6.800-4M8.600 13.500l6.800 4" />
 	</svg>
 );
 const IconStar = ( { on } ) => (
