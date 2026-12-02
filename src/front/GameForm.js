@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { Modal } from './ui';
 import { ConflictBox, useConflicts } from './conflicts';
+import { FieldError, invalid, useRequired } from './required';
 import { dayLong, dayShort, duration as fmtDuration, eventDayOf, hour, parseLocal } from './format';
 
 const STEP = 15;
@@ -36,7 +37,7 @@ function range( from, to, step = 1 ) {
 }
 
 /** Tags à choisir ; toucher un tag affiche aussi son explication. */
-export function TagPicker( { label, help, items, value, onChange } ) {
+export function TagPicker( { label, help, items, value, onChange, error = '', field } ) {
 	const [ shown, setShown ] = useState( null );
 	const toggle = ( id ) => {
 		const on = ! value.includes( id );
@@ -45,7 +46,7 @@ export function TagPicker( { label, help, items, value, onChange } ) {
 	};
 	const current = items.find( ( i ) => i.id === shown && i.description );
 	return (
-		<fieldset className="rt-filter">
+		<fieldset className={ `rt-filter${ invalid( error ) }` } data-field={ field }>
 			<legend>{ label }</legend>
 			{ help && <p className="rt-muted rt-small">{ help }</p> }
 			<div className="rt-chips">
@@ -67,6 +68,7 @@ export function TagPicker( { label, help, items, value, onChange } ) {
 					<strong>{ current.label } :</strong> { current.description }
 				</p>
 			) }
+			<FieldError message={ error } />
 		</fieldset>
 	);
 }
@@ -97,10 +99,10 @@ function initialValues( game, event ) {
 		themes: [],
 		triggers: [],
 		safety_tools: [],
-		duration: Math.min( 240, event.max_duration ),
-		// Valeurs de départ raisonnables (3 à 5), dans les limites fixées par les orgas.
-		players_min: Math.min( Math.max( 3, event.players_min ), event.players_max ),
-		players_max: Math.min( Math.max( 5, event.players_min ), event.players_max ),
+		// Valeurs par défaut réglées par les orgas.
+		duration: event.default_duration,
+		players_min: event.default_min,
+		players_max: event.default_max,
 		day: first.date,
 		starts_at: preferred?.value || '',
 	};
@@ -123,6 +125,12 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 	const [ busy, setBusy ] = useState( false );
 
 	const set = ( patch ) => setValues( ( v ) => ( { ...v, ...patch } ) );
+	const formRef = useRef();
+	const required = useRequired( [
+		{ key: 'title', ok: values.title.trim().length >= 3, message: 'Donne un nom à ta table (3 caractères minimum).' },
+		{ key: 'description', ok: !! values.description.trim(), message: 'Écris une description.' },
+		{ key: 'themes', ok: ! catalog.themes.length || values.themes.length > 0, message: 'Choisis au moins un thème.' },
+	] );
 	const day = event.days.find( ( d ) => d.date === values.day ) || event.days[ 0 ];
 	const times = startTimes( day );
 	const endsAt = values.starts_at && toLocal( new Date( parseLocal( values.starts_at ).getTime() + Number( values.duration ) * 60000 ) );
@@ -147,8 +155,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 
 	const submit = async ( override = {}, confirmed = false ) => {
 		const v = { ...values, ...override };
-		if ( catalog.themes.length && ! v.themes.length ) {
-			setErrors( [ 'Choisis au moins un thème.' ] );
+		if ( ! required.check( formRef.current ) ) {
 			setView( 'form' );
 			return;
 		}
@@ -305,14 +312,17 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 			<form
 				id="rt-game-form"
 				className="rt-form"
+				ref={ formRef }
+				noValidate
 				onSubmit={ ( e ) => {
 					e.preventDefault();
 					submit();
 				} }
 			>
-				<label className="rt-field">
+				<label className={ `rt-field${ invalid( required.errorFor( 'title' ) ) }` } data-field="title">
 					<span>Nom de la table *</span>
 					<input type="text" required minLength={ 3 } maxLength={ 120 } value={ values.title } onChange={ ( e ) => set( { title: e.target.value } ) } />
+					<FieldError message={ required.errorFor( 'title' ) } />
 				</label>
 
 				<label className="rt-field">
@@ -332,7 +342,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 					</datalist>
 				</label>
 
-				<label className="rt-field">
+				<label className={ `rt-field${ invalid( required.errorFor( 'description' ) ) }` } data-field="description">
 					<span>Description *</span>
 					<textarea
 						required
@@ -342,6 +352,7 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						value={ values.description }
 						onChange={ ( e ) => set( { description: e.target.value } ) }
 					/>
+					<FieldError message={ required.errorFor( 'description' ) } />
 				</label>
 
 				<div className="rt-grid2">
@@ -383,7 +394,14 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 						{ conflicts.length === 0 && endsAt && <small className="rt-endhint">Ta table finira à { hour( endsAt ) }.</small> }
 					</label>
-					<div />
+				</div>
+				<ConflictBox
+					conflicts={ conflicts }
+					alternatives={ fixes }
+					days={ event.days }
+					onPick={ ( a ) => set( { starts_at: a.starts_at, duration: a.duration, day: eventDayOf( a.starts_at, event.days ) } ) }
+				/>
+				<div className="rt-grid2">
 					<label className="rt-field">
 						<span>Joueureuses min *</span>
 						<select
@@ -417,14 +435,15 @@ export default function GameForm( { api, event, catalog, game, booked = 0, onSav
 						</select>
 					</label>
 				</div>
-				<ConflictBox
-					conflicts={ conflicts }
-					alternatives={ fixes }
-					days={ event.days }
-					onPick={ ( a ) => set( { starts_at: a.starts_at, duration: a.duration, day: eventDayOf( a.starts_at, event.days ) } ) }
-				/>
 
-				<TagPicker label="Thèmes *" items={ catalog.themes } value={ values.themes } onChange={ ( themes ) => set( { themes } ) } />
+				<TagPicker
+					label="Thèmes *"
+					field="themes"
+					error={ required.errorFor( 'themes' ) }
+					items={ catalog.themes }
+					value={ values.themes }
+					onChange={ ( themes ) => set( { themes } ) }
+				/>
 				<TagPicker
 					label="Triggers warnings"
 					help="Les sujets sensibles qui peuvent apparaître. Touche un tag pour voir son explication."

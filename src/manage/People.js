@@ -116,10 +116,10 @@ export default function People( { data, api, run, ask, busy, onOpen, onEditGame 
 					<thead>
 						<tr>
 							{ head( 'Pseudo', 'pseudo' ) }
+							{ head( '📖MJ', 'gm' ) }
 							{ head( '⚡', 'quick' ) }
 							{ head( 'Inscriptions', 'bookings' ) }
 							{ head( 'Tables menées', 'led' ) }
-							{ head( '📖MJ', 'gm' ) }
 							<th>
 								<span className="rt-sr">Actions</span>
 							</th>
@@ -134,16 +134,9 @@ export default function People( { data, api, run, ask, busy, onOpen, onEditGame 
 						{ list.map( ( p ) => (
 							<tr key={ p.id }>
 								<td>
-									<button type="button" className="rt-link rt-link--text" onClick={ () => onOpen( p.id ) }>
+									<button type="button" className="rt-link rt-link--text rt-people__pseudo" onClick={ () => onOpen( p.id ) }>
 										{ p.pseudo }
 									</button>
-								</td>
-								<td>{ ! p.has_email && <span title="Sans mail : pas de confirmation ni de rappel">⚡</span> }</td>
-								<td>
-									<GameLinks ids={ p.bookings } games={ games } days={ event.days } onEdit={ onEditGame } />
-								</td>
-								<td>
-									<GameLinks ids={ p.gm_games } games={ games } days={ event.days } onEdit={ onEditGame } />
 								</td>
 								<td>
 									<label className="rt-check">
@@ -155,6 +148,13 @@ export default function People( { data, api, run, ask, busy, onOpen, onEditGame 
 											onChange={ ( e ) => run( () => api.updatePerson( p.id, { is_gm: e.target.checked } ) ) }
 										/>
 									</label>
+								</td>
+								<td>{ ! p.has_email && <span title="Sans mail : pas de confirmation ni de rappel">⚡</span> }</td>
+								<td>
+									<GameLinks ids={ p.bookings } games={ games } days={ event.days } onEdit={ onEditGame } />
+								</td>
+								<td>
+									<GameLinks ids={ p.gm_games } games={ games } days={ event.days } onEdit={ onEditGame } />
 								</td>
 								<td className="rt-people__actions">
 									<button type="button" className="rt-link" onClick={ () => onOpen( p.id ) }>

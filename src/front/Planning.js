@@ -62,13 +62,16 @@ export default function Planning( { played, led, days, onOpen } ) {
 		.map( ( day ) => ( { day, win: dayWindow( day ), items: items.filter( ( i ) => eventDayOf( i.game.starts_at, days ) === day.date ) } ) )
 		.filter( ( r ) => r.items.length );
 
+	// Même échelle pour tous les jours, calée sur la journée la plus longue.
+	const longest = Math.max( ...rows.map( ( r ) => r.win.total ) );
+
 	return (
 		<div className="rt-planning">
 			<div className="rt-timeline">
 				{ rows.map( ( { day, win, items: list } ) => (
 					<div className="rt-timeline__day" key={ day.date }>
 						<div className="rt-timeline__label">{ dayShort( day.date ) }</div>
-						<div className="rt-timeline__body">
+						<div className="rt-timeline__body" style={ { flex: `0 1 ${ ( win.total / longest ) * 100 }%` } }>
 							<div className="rt-timeline__ticks" aria-hidden="true">
 								{ ticks( win ).map( ( t ) => (
 									<span key={ t.left } style={ { left: `${ t.left }%` } }>

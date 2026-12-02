@@ -26,9 +26,12 @@ class Events {
 
 	public static function default_settings(): array {
 		return [
-			'max_duration'      => 240,
-			'players_min'       => 2,
-			'players_max'       => 4,
+			'max_duration'      => 720,
+			'players_min'       => 1,
+			'players_max'       => 20,
+			'default_duration'  => 240,
+			'default_min'       => 3,
+			'default_max'       => 5,
 			'spread_spaces'     => true,
 			'gap_minutes'       => 15,
 			'reminders_gm'      => [ '24h' ],
@@ -126,7 +129,7 @@ class Events {
 			'days'               => json_decode( $row->days, true ) ?: [],
 			'color_primary'      => $row->color_primary,
 			'color_secondary'    => $row->color_secondary,
-			'settings'           => array_merge( self::default_settings(), json_decode( $row->settings, true ) ?: [] ),
+			'settings'           => self::fit_defaults( array_merge( self::default_settings(), json_decode( $row->settings, true ) ?: [] ) ),
 			'page_id'            => $page ? (int) $page->ID : 0,
 			'page'               => $page ? [
 				'id'       => (int) $page->ID,
@@ -462,7 +465,24 @@ class Events {
 		}
 
 		ksort( $out );
-		return array_values( $out );
+		$out     = array_values( $out );
+		$windows = Schedule::windows( $out );
+		for ( $i = 1; $i < count( $windows ); $i++ ) {
+			if ( $windows[ $i ]['start'] < $windows[ $i - 1 ]['end'] ) {
+				$errors[] = sprintf( 'Le %s se termine après le début du %s : avance la fin ou retarde le début.', $out[ $i - 1 ]['date'], $out[ $i ]['date'] );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Valeurs de départ d'une nouvelle table, toujours dans les limites (les événements existants n'en ont pas).
+	 */
+	public static function fit_defaults( array $s ): array {
+		$s['default_duration'] = max( 30, min( (int) $s['max_duration'], (int) round( (int) $s['default_duration'] / 15 ) * 15 ) );
+		$s['default_min']      = max( (int) $s['players_min'], min( (int) $s['players_max'], (int) $s['default_min'] ) );
+		$s['default_max']      = max( $s['default_min'], min( (int) $s['players_max'], (int) $s['default_max'] ) );
+		return $s;
 	}
 
 	private static function sanitize_settings( array $s, array &$errors ): array {
@@ -474,15 +494,19 @@ class Events {
 			$errors[] = 'Le nombre maximum de joueureuses doit être supérieur ou égal au minimum.';
 		}
 
-		$gap     = (int) ( $s['gap_minutes'] ?? $d['gap_minutes'] );
+		$max_duration = max( 30, min( 1440, (int) ( $s['max_duration'] ?? $d['max_duration'] ) ) );
+		$gap          = (int) ( $s['gap_minutes'] ?? $d['gap_minutes'] );
 		$cap     = (int) ( $s['cap_percent'] ?? 0 );
 		$release = (string) ( $s['cap_release'] ?? $d['cap_release'] );
 		$pick    = fn( $v ) => array_values( array_intersect( self::REMINDERS, (array) $v ) );
 
-		return [
-			'max_duration'      => max( 30, min( 1440, (int) ( $s['max_duration'] ?? $d['max_duration'] ) ) ),
+		return self::fit_defaults( [
+			'max_duration'      => $max_duration,
 			'players_min'       => $players_min,
 			'players_max'       => $players_max,
+			'default_duration'  => (int) ( $s['default_duration'] ?? $d['default_duration'] ),
+			'default_min'       => (int) ( $s['default_min'] ?? $d['default_min'] ),
+			'default_max'       => (int) ( $s['default_max'] ?? $d['default_max'] ),
 			'spread_spaces'     => rest_sanitize_boolean( $s['spread_spaces'] ?? $d['spread_spaces'] ),
 			'gap_minutes'       => in_array( $gap, self::GAPS, true ) ? $gap : $d['gap_minutes'],
 			'reminders_gm'      => $pick( $s['reminders_gm'] ?? $d['reminders_gm'] ),
@@ -498,7 +522,7 @@ class Events {
 			'ticket_gms'        => rest_sanitize_boolean( $s['ticket_gms'] ?? false ),
 			'color_bg'          => self::hex( (string) ( $s['color_bg'] ?? '' ) ) ?: $d['color_bg'],
 			'color_text'        => self::hex( (string) ( $s['color_text'] ?? '' ) ) ?: $d['color_text'],
-		];
+		] );
 	}
 
 	/** Couleur au format #rrggbb (« #FA3 » → « #ffaa33 »), ou chaîne vide si invalide. */

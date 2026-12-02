@@ -33,8 +33,7 @@ class Placement {
 
 		$candidates = [];
 		foreach ( Spaces::for_event( (int) $event['id'] ) as $position => $space ) {
-			$open = self::space_window( $space, $window );
-			if ( ! $open || $start < $open['start'] || $end > $open['end'] ) {
+			if ( ! self::open_during( $space, $window, $start, $end ) ) {
 				continue;
 			}
 			$busy = self::busy_spots( (int) $space['id'], $start, $end, $gap, $exclude_game );
@@ -88,9 +87,8 @@ class Placement {
 		if ( ! $space || $spot < 1 || $spot > $space['spot_count'] ) {
 			return false;
 		}
-		$open = self::space_window( $space, $window );
-		$end  = Schedule::add_minutes( $start, $duration );
-		if ( ! $open || $start < $open['start'] || $end > $open['end'] ) {
+		$end = Schedule::add_minutes( $start, $duration );
+		if ( ! self::open_during( $space, $window, $start, $end ) ) {
 			return false;
 		}
 		$busy = self::busy_spots( $space_id, $start, $end, (int) $event['settings']['gap_minutes'], $exclude_game );
@@ -98,26 +96,29 @@ class Placement {
 	}
 
 	/**
-	 * Horaires d'un espace pour une journée de l'événement (null si fermé ce jour-là).
+	 * Plages d'ouverture d'un espace pour une journée de l'événement ([] si fermé ce jour-là).
+	 *
+	 * @return array<int, array{start: string, end: string}>
 	 */
-	public static function space_window( array $space, array $window ): ?array {
+	public static function space_windows( array $space, array $window ): array {
 		$hours = $space['hours'][ $window['date'] ] ?? null;
 		if ( ! $space['hours'] || ! $hours ) {
-			return $window;
+			return [ $window ];
 		}
 		if ( empty( $hours['open'] ) ) {
-			return null;
+			return [];
 		}
-		$w = Schedule::windows(
-			[
-				[
-					'date'  => $window['date'],
-					'start' => $hours['start'],
-					'end'   => $hours['end'],
-				],
-			]
-		);
-		return $w[0];
+		return Spaces::range_windows( $hours['ranges'], $window['date'], substr( $window['start'], 11, 5 ) );
+	}
+
+	/** L'espace est-il ouvert sans interruption de start à end ? */
+	private static function open_during( array $space, array $window, string $start, string $end ): bool {
+		foreach ( self::space_windows( $space, $window ) as $open ) {
+			if ( $start >= $open['start'] && $end <= $open['end'] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -183,13 +184,15 @@ class Placement {
 			if ( $only && (int) $only[0] !== (int) $space['id'] ) {
 				continue;
 			}
-			$open = self::space_window( $space, $window );
-			if ( ! $open ) {
+			$opens = self::space_windows( $space, $window );
+			if ( ! $opens ) {
 				$details[] = sprintf( '%s est fermé ce jour-là.', $space['name'] );
 				continue;
 			}
-			if ( $start < $open['start'] || $end > $open['end'] ) {
-				$details[] = sprintf( '%s n’est ouvert que de %s à %s.', $space['name'], self::hour( $open['start'] ), self::hour( $open['end'] ) );
+			if ( ! self::open_during( $space, $window, $start, $end ) ) {
+				$labels    = array_map( fn( $o ) => sprintf( 'de %s à %s', self::hour( $o['start'] ), self::hour( $o['end'] ) ), $opens );
+				$last      = array_pop( $labels );
+				$details[] = sprintf( '%s n’est ouvert que %s.', $space['name'], $labels ? implode( ', ', $labels ) . ' et ' . $last : $last );
 				continue;
 			}
 			if ( $only && ( $only[1] < 1 || $only[1] > $space['spot_count'] ) ) {

@@ -5,7 +5,7 @@ import EmailPopup from './EmailPopup';
 import { CardList } from './Tables';
 
 /** Une personne : son planning (le même que le sien) et les tables où l'inscrire. */
-export default function Person( { data, person, api, run, ask, busy, notify, onEdit, onBack } ) {
+export default function Person( { data, person, api, run, ask, busy, notify, onEdit, onCreate } ) {
 	const [ openId, setOpenId ] = useState( null );
 	const [ viewing, setViewing ] = useState( false );
 	const { event, games, catalog } = data;
@@ -67,9 +67,11 @@ export default function Person( { data, person, api, run, ask, busy, notify, onE
 						</>
 					) }
 				</p>
-				<button type="button" className="rt-btn rt-btn--primary" onClick={ onBack }>
-					Terminé
-				</button>
+				{ person.is_gm && (
+					<button type="button" className="rt-btn rt-btn--secondary" onClick={ onCreate }>
+						Créer une table
+					</button>
+				) }
 			</div>
 
 			{ person.has_email ? (

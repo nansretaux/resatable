@@ -272,12 +272,14 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 				<div className="rt-checks">
 					<CheckboxControl
 						label="Contrôle des billets pour les joueureuses"
+						help="Leur affichera un message de rappel."
 						checked={ s.ticket_players }
 						onChange={ ( ticket_players ) => setSettings( { ticket_players } ) } // eslint-disable-line camelcase
 						__nextHasNoMarginBottom
 					/>
 					<CheckboxControl
 						label="Contrôle des billets pour les MJs"
+						help="Leur affichera un message de rappel."
 						checked={ s.ticket_gms }
 						onChange={ ( ticket_gms ) => setSettings( { ticket_gms } ) } // eslint-disable-line camelcase
 						__nextHasNoMarginBottom
@@ -342,14 +344,14 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 			<Section title="Préréglages des tables">
 				<div className="rt-grid">
 					<SelectControl
-						label="Durée maximum d’une table"
+						label="Durée maximum"
 						value={ String( s.max_duration ) }
 						options={ durationOptions }
 						onChange={ ( v ) => setSettings( { max_duration: Number( v ) } ) }
 						__nextHasNoMarginBottom
 					/>
 					<TextControl
-						label="Joueureuses minimum par table"
+						label="Joueureuses minimum"
 						type="number"
 						min={ 1 }
 						max={ 50 }
@@ -358,7 +360,7 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						__nextHasNoMarginBottom
 					/>
 					<TextControl
-						label="Joueureuses maximum par table"
+						label="Joueureuses maximum"
 						type="number"
 						min={ 1 }
 						max={ 50 }
@@ -366,6 +368,32 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						onChange={ ( v ) => setSettings( { players_max: Number( v ) } ) }
 						__nextHasNoMarginBottom
 					/>
+						<SelectControl
+							label="Durée par défaut"
+							help="Valeur proposée à la création d’une table."
+							value={ String( s.default_duration ) }
+							options={ durationOptions.filter( ( o ) => Number( o.value ) <= s.max_duration ) }
+							onChange={ ( v ) => setSettings( { default_duration: Number( v ) } ) }
+							__nextHasNoMarginBottom
+						/>
+						<TextControl
+							label="Joueureuses minimum par défaut"
+							type="number"
+							min={ s.players_min }
+							max={ s.players_max }
+							value={ String( s.default_min ) }
+							onChange={ ( v ) => setSettings( { default_min: Number( v ) } ) }
+							__nextHasNoMarginBottom
+						/>
+						<TextControl
+							label="Joueureuses maximum par défaut"
+							type="number"
+							min={ s.players_min }
+							max={ s.players_max }
+							value={ String( s.default_max ) }
+							onChange={ ( v ) => setSettings( { default_max: Number( v ) } ) }
+							__nextHasNoMarginBottom
+						/>
 				</div>
 			</Section>
 

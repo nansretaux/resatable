@@ -58,7 +58,7 @@
 
 		.is-busy {
 			background: #1b1b1f;
-			border: 1px solid var(--rt-muted);
+			border: 1px solid var(--rt-green);
 		}
 	}
 
@@ -194,6 +194,8 @@
 
 		th button {
 			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
 			white-space: nowrap;
 
 			span {
@@ -204,6 +206,12 @@
 	}
 
 	// Pseudo, inscriptions, tables menées : couleur du texte.
+	.rt-people__pseudo,
+	.rt-people__pseudo:hover,
+	.rt-people__pseudo:focus {
+		font-weight: 700;
+	}
+
 	td .rt-link--text,
 	td .rt-link--text:hover,
 	td .rt-link--text:focus {
@@ -235,6 +243,20 @@
 		justify-content: center;
 		width: 32px;
 		height: 32px;
+
+		input {
+			width: 20px;
+			height: 20px;
+		}
+	}
+
+	.rt-check-line {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		margin-bottom: 10px;
+		cursor: pointer;
 
 		input {
 			width: 20px;

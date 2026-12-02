@@ -48,7 +48,7 @@ function ActorForm( { initial, onSave, onClose } ) {
 
 /** Ajout d'une personne : mail facultatif (⚡ sans mail). */
 function NewPerson( { onCreate, onClose, busy, error } ) {
-	const [ draft, setDraft ] = useState( { pseudo: '', email: '' } );
+	const [ draft, setDraft ] = useState( { pseudo: '', email: '', is_gm: false } );
 	return (
 		<Modal title="⚡ Inscrire quelqu’un" onClose={ onClose } className="rt-modal--small">
 			<form
@@ -64,6 +64,9 @@ function NewPerson( { onCreate, onClose, busy, error } ) {
 				<label className="rt-field">
 					<span>Mail (facultatif)</span>
 					<input type="email" maxLength={ 190 } autoComplete="off" value={ draft.email } onChange={ ( e ) => setDraft( { ...draft, email: e.target.value } ) } />
+				</label>
+				<label className="rt-check-line">
+					<input type="checkbox" checked={ draft.is_gm } onChange={ ( e ) => setDraft( { ...draft, is_gm: e.target.checked } ) } /> 📖 Cette personne est MJ
 				</label>
 				<p className="rt-note">
 					{ draft.email
@@ -187,15 +190,19 @@ export default function Manage( { slug, token, themeVars } ) {
 
 	return wrap(
 		<>
+			{ data.event.status === 'draft' && <p className="rt-banner rt-banner--warn">⚠️ L’événement est en brouillon. La création de tables et les inscriptions sont désactivées.</p> }
 			<header className="rt-manage__head">
 				<h1 className="rt-h1">Gestion des réservations</h1>
 				<div className="rt-manage__actions">
-					<button type="button" className="rt-btn rt-btn--secondary" onClick={ () => setAdding( true ) }>
-						⚡ Inscrire quelqu’un
-					</button>
-					<button type="button" className="rt-btn rt-btn--primary" onClick={ () => setEditor( { initial: null } ) }>
-						Créer une table
-					</button>
+					{ person ? (
+						<button type="button" className="rt-btn rt-btn--primary" onClick={ () => openPerson( null ) }>
+							Terminé
+						</button>
+					) : (
+						<button type="button" className="rt-btn rt-btn--secondary" onClick={ () => setAdding( true ) }>
+							⚡ Inscrire quelqu’un
+						</button>
+					) }
 				</div>
 			</header>
 
@@ -210,7 +217,7 @@ export default function Manage( { slug, token, themeVars } ) {
 					busy={ busy }
 					notify={ notify }
 					onEdit={ ( g ) => setEditor( { gameId: g.id } ) }
-					onBack={ () => openPerson( null ) }
+					onCreate={ () => setEditor( { initial: { gmId: person.id } } ) }
 				/>
 			) : (
 				<>

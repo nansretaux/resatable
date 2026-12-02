@@ -1,5 +1,5 @@
 import { useState } from '@wordpress/element';
-import { addMinutes, dayShort, duration, eventDayOf, hour, minutesBetween, spaceWindow, windowOf } from './time';
+import { addMinutes, dayShort, duration, eventDayOf, hour, minutesBetween, spaceWindows, windowOf } from './time';
 
 /**
  * Grille d'occupation : une ligne par table de chaque espace, l'axe horizontal est le temps de la journée.
@@ -14,7 +14,7 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 	}
 
 	// L'axe couvre la journée de l'événement et les horaires spécifiques des espaces.
-	const windows = event.spaces.map( ( s ) => spaceWindow( s, day ) ).filter( Boolean );
+	const windows = event.spaces.flatMap( ( s ) => spaceWindows( s, day ) );
 	const dayWindow = windowOf( day.date, day.start, day.end );
 	const axisStart = [ dayWindow.start, ...windows.map( ( w ) => w.start ) ].sort()[ 0 ];
 	const axisEnd = [ dayWindow.end, ...windows.map( ( w ) => w.end ) ].sort().pop();
@@ -69,10 +69,11 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 				</div>
 
 				{ event.spaces.map( ( space ) => {
-					const open = spaceWindow( space, day );
+					const opens = spaceWindows( space, day );
+					const open = opens.length > 0;
 					const spaceGames = dayGames.filter( ( g ) => g.space.id === space.id );
 					const busyMinutes = spaceGames.reduce( ( n, g ) => n + g.duration, 0 );
-					const openMinutes = open ? minutesBetween( open.start, open.end ) * space.spot_count : 0;
+					const openMinutes = opens.reduce( ( n, o ) => n + minutesBetween( o.start, o.end ), 0 ) * space.spot_count;
 					const rate = openMinutes ? Math.round( ( busyMinutes / openMinutes ) * 100 ) : 0;
 					return (
 						<div key={ space.id } className="rt-occ__space">
@@ -84,16 +85,17 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 								<div key={ spot } className="rt-occ__row">
 									<div className="rt-occ__label">Table { spot }</div>
 									<div className="rt-occ__track">
-										{ open && (
+										{ opens.map( ( o ) => (
 											<button
 												type="button"
+												key={ o.start }
 												className="rt-occ__free"
-												style={ { left: `${ pct( open.start ) }%`, width: `${ pct( open.end ) - pct( open.start ) }%` } }
+												style={ { left: `${ pct( o.start ) }%`, width: `${ pct( o.end ) - pct( o.start ) }%` } }
 												aria-label={ `${ space.name }, table ${ spot } : créer une table ici` }
 												title="Libre : cliquer pour créer une table ici"
-												onClick={ ( e ) => clickFree( e, space, spot, open ) }
+												onClick={ ( e ) => clickFree( e, space, spot, o ) }
 											/>
-										) }
+										) ) }
 										{ spaceGames
 											.filter( ( g ) => g.spot === spot )
 											.map( ( g ) => (

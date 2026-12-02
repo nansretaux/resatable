@@ -45,17 +45,25 @@ export default function SpacesEditor( { spaces, days, onChange } ) {
 		}
 	};
 
-	const dayHours = ( space, day ) =>
-		space.hours?.[ day.date ] || { open: true, start: day.start, end: day.end };
+	const fullDay = ( day ) => ( { open: true, ranges: [ { start: day.start, end: day.end } ] } );
+	const dayHours = ( space, day ) => space.hours?.[ day.date ] || fullDay( day );
 
 	const toggleCustomHours = ( i, on ) =>
-		update( i, {
-			hours: on
-				? Object.fromEntries(
-						days.map( ( d ) => [ d.date, { open: true, start: d.start, end: d.end } ] )
-				  )
-				: null,
-		} );
+		update( i, { hours: on ? Object.fromEntries( days.map( ( d ) => [ d.date, fullDay( d ) ] ) ) : null } );
+
+	const setRange = ( i, day, index, patch ) => {
+		const h = dayHours( spaces[ i ], day );
+		setDayHours( i, day, { ranges: h.ranges.map( ( r, k ) => ( k === index ? { ...r, ...patch } : r ) ) } );
+	};
+	const addRange = ( i, day ) => {
+		const h = dayHours( spaces[ i ], day );
+		const last = h.ranges[ h.ranges.length - 1 ];
+		setDayHours( i, day, { ranges: [ ...h.ranges, { start: last?.end || day.start, end: day.end } ] } );
+	};
+	const removeRange = ( i, day, index ) => {
+		const h = dayHours( spaces[ i ], day );
+		setDayHours( i, day, { ranges: h.ranges.filter( ( _, k ) => k !== index ) } );
+	};
 
 	const setDayHours = ( i, day, patch ) => {
 		const space = spaces[ i ];
@@ -155,28 +163,38 @@ export default function SpacesEditor( { spaces, days, onChange } ) {
 										__nextHasNoMarginBottom
 									/>
 									{ h.open && (
-										<>
-											<TextControl
-												label="Ouverture"
-												hideLabelFromVision
-												type="time"
-												value={ h.start }
-												onChange={ ( start ) => setDayHours( i, day, { start } ) }
-												__nextHasNoMarginBottom
-											/>
-											<span>→</span>
-											<TextControl
-												label="Fermeture"
-												hideLabelFromVision
-												type="time"
-												value={ h.end }
-												onChange={ ( end ) => setDayHours( i, day, { end } ) }
-												__nextHasNoMarginBottom
-											/>
-											{ endsNextDay( h.start, h.end ) && (
-												<span className="rt-hint">finit le lendemain</span>
-											) }
-										</>
+										<div className="rt-ranges">
+											{ h.ranges.map( ( r, k ) => (
+												<div className="rt-row rt-row--compact" key={ k }>
+													<TextControl
+														label="Ouverture"
+														hideLabelFromVision
+														type="time"
+														value={ r.start }
+														onChange={ ( start ) => setRange( i, day, k, { start } ) }
+														__nextHasNoMarginBottom
+													/>
+													<span>→</span>
+													<TextControl
+														label="Fermeture"
+														hideLabelFromVision
+														type="time"
+														value={ r.end }
+														onChange={ ( end ) => setRange( i, day, k, { end } ) }
+														__nextHasNoMarginBottom
+													/>
+													{ endsNextDay( r.start, r.end ) && <span className="rt-hint">finit le lendemain</span> }
+													{ h.ranges.length > 1 && (
+														<Button size="small" variant="tertiary" isDestructive onClick={ () => removeRange( i, day, k ) }>
+															Retirer
+														</Button>
+													) }
+												</div>
+											) ) }
+											<Button size="small" variant="link" onClick={ () => addRange( i, day ) }>
+												+ Ajouter une plage (ex. fermé à midi)
+											</Button>
+										</div>
 									) }
 								</div>
 							);

@@ -58,6 +58,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 	} );
 	const [ help, setHelp ] = useState( () => ( window.location.hash === '#aide' ? { section: null } : null ) );
 	const [ linkError, setLinkError ] = useState( null );
+	const [ validated, setValidated ] = useState( false );
 	const pending = useRef( null );
 	const toastTimer = useRef();
 
@@ -92,6 +93,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 						tokenRef.current = data.token;
 						tokenStore.set( slug, data.token );
 						notify( `Bienvenue ${ data.me.pseudo } !`, 'success' );
+						setValidated( true );
 						data = mj ? await api.load( mj ) : data;
 					} catch ( e ) {
 						data = null;
@@ -255,6 +257,18 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 		);
 	}
 
+	// Ouvert aux MJ seulement : le lien joueureuses n'affiche que ce message (les MJ voient la page normale).
+	if ( event.status === 'gm_open' && ! gmContext && ! state.preview ) {
+		return (
+			<ThemeVars.Provider value={ themeVars }>
+				<div className="rt-scope rt-app" style={ themeVars }>
+					<Hero event={ event } />
+					<p className="rt-banner">Les inscriptions ne sont pas encore ouvertes. Reviens bientôt !</p>
+				</div>
+			</ThemeVars.Provider>
+		);
+	}
+
 	/** Exécute l'action tout de suite si la personne est identifiée, sinon après l'identification. */
 	const requireIdentity = ( action ) => {
 		if ( me ) {
@@ -340,11 +354,6 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 	return (
 		<ThemeVars.Provider value={ themeVars }>
 			<div className="rt-scope rt-app" style={ themeVars }>
-				{ state.preview && (
-					<p className="rt-banner">
-						Aperçu orga : cet événement est en brouillon, le public ne le voit pas encore.
-					</p>
-				) }
 				{ state.gm_link === 'invalid' && (
 					<p className="rt-banner rt-banner--warn">
 						Ce lien MJ n’est plus valide. Tu peux t’inscrire comme joueureuse ; pour
@@ -352,6 +361,15 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					</p>
 				) }
 
+				{ state.preview && (
+					<p className="rt-banner rt-banner--warn">
+						⚠️ L’événement est en brouillon. La création de tables et les inscriptions sont désactivées.
+					</p>
+				) }
+				{ event.status === 'gm_open' && (
+					<p className="rt-banner">📖Les MJs préparent leurs tables. Les inscriptions des joueureuses ouvriront bientôt.</p>
+				) }
+				{ event.status === 'closed' && <p className="rt-banner rt-banner--warn">🔒Les inscriptions sont fermées.</p> }
 				<Hero event={ event } />
 
 				<div className="rt-welcome">
@@ -392,6 +410,17 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 				</div>
 
 				{ linkError && ! me && <p className="rt-banner rt-banner--warn">{ linkError }</p> }
+				{ validated && (
+					<p className="rt-banner rt-banner--row">
+						<span>
+							✅ C’est validé ! Si la page de réservation est ouverte dans un autre onglet, elle est connectée aussi : tu
+							peux fermer celui-ci.
+						</span>
+						<button type="button" className="rt-link" onClick={ () => setValidated( false ) }>
+							Compris
+						</button>
+					</p>
+				) }
 
 				{ me?.cancelled
 					?.filter( ( c ) => ! dismissed.includes( c.id ) )
@@ -419,15 +448,6 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 						</p>
 					) ) }
 
-				{ event.status === 'gm_open' && (
-					<p className="rt-banner">
-						Les MJ préparent leurs tables : les inscriptions des joueureuses ouvriront bientôt.
-					</p>
-				) }
-
-				{ event.status === 'closed' && (
-					<p className="rt-banner rt-banner--warn">Les inscriptions sont fermées.</p>
-				) }
 
 				<Section
 					title="Mes tables"

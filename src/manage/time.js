@@ -22,13 +22,23 @@ export function windowOf( date, start, end ) {
 	return { start: from, end: to };
 }
 
-/** Horaires d'un espace pour un jour de l'événement, ou null s'il est fermé. */
-export function spaceWindow( space, day ) {
+/**
+ * Plages d'ouverture d'un espace pour un jour de l'événement ([] s'il est fermé).
+ * Une heure plus tôt que le début de la journée tombe le lendemain, comme côté serveur.
+ */
+export function spaceWindows( space, day ) {
 	const h = space.hours?.[ day.date ];
 	if ( ! space.hours || ! h ) {
-		return windowOf( day.date, day.start, day.end );
+		return [ windowOf( day.date, day.start, day.end ) ];
 	}
-	return h.open ? windowOf( day.date, h.start, h.end ) : null;
+	if ( ! h.open ) {
+		return [];
+	}
+	return h.ranges.map( ( r ) => {
+		const start = r.start < day.start ? addMinutes( `${ day.date } ${ r.start }`, 24 * 60 ) : `${ day.date } ${ r.start }`;
+		const end = addMinutes( start, ( ( minutesBetween( `2000-01-01 ${ r.start }`, `2000-01-01 ${ r.end }` ) + 1440 - 1 ) % 1440 ) + 1 );
+		return { start, end };
+	} );
 }
 
 /** Heures de début possibles pour un jour, par quart d'heure. */

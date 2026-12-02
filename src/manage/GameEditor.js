@@ -1,4 +1,5 @@
-import { useState } from '@wordpress/element';
+import { useRef, useState } from '@wordpress/element';
+import { FieldError, invalid, useRequired } from '../front/required';
 import { Modal } from '../front/ui';
 import { ConflictBox, useConflicts } from '../front/conflicts';
 import { TagPicker } from '../front/GameForm';
@@ -14,11 +15,12 @@ function range( from, to, step = 1 ) {
 	return out;
 }
 
-function Field( { label, children } ) {
+function Field( { label, children, field, error = '' } ) {
 	return (
-		<label className="rt-field">
+		<label className={ `rt-field${ invalid( error ) }` } data-field={ field }>
 			<span>{ label }</span>
 			{ children }
+			<FieldError message={ error } />
 		</label>
 	);
 }
@@ -26,7 +28,7 @@ function Field( { label, children } ) {
 /**
  * Création / modification d'une table par les orgas, avec ses inscrit·es.
  * Les conflits (date, horaire, durée, emplacement, MJ) s'affichent dès la saisie.
- * initial : { starts_at, space_id, spot } quand on crée depuis la grille d'occupation.
+ * initial : { starts_at, space_id, spot } depuis la grille d'occupation, ou { gmId } depuis l'espace d'un·e MJ.
  */
 export default function GameEditor( { data, game, initial, api, run, ask, busy, error, onCancelGame, onClose } ) {
 	const { event, people, catalog } = data;
@@ -47,19 +49,25 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 			themes: game?.themes || [],
 			triggers: game?.triggers || [],
 			safety_tools: game?.safety_tools || [],
-			duration: game?.duration || Math.min( 240, event.max_duration ),
-			players_min: game?.players_min || Math.min( Math.max( 3, event.players_min ), event.players_max ),
-			players_max: game?.players_max || Math.min( Math.max( 5, event.players_min ), event.players_max ),
+			duration: game?.duration || event.default_duration,
+			players_min: game?.players_min || event.default_min,
+			players_max: game?.players_max || event.default_max,
 			starts_at: start,
 			day: eventDayOf( start, event.days ),
 			place,
-			gm: game ? { id: game.gm.id } : {},
+			gm: game ? { id: game.gm.id } : { id: initial?.gmId },
 		};
 	} );
-	const [ themeError, setThemeError ] = useState( false );
+	const formRef = useRef();
 	const [ player, setPlayer ] = useState( '' );
 
 	const set = ( patch ) => setV( ( x ) => ( { ...x, ...patch } ) );
+	const required = useRequired( [
+		{ key: 'title', ok: v.title.trim().length >= 3, message: 'Donne un nom à la table (3 caractères minimum).' },
+		{ key: 'gm', ok: !! v.gm.id || ( v.gm.mode === NEW && v.gm.pseudo?.trim().length >= 2 ), message: 'Choisis le ou la MJ.' },
+		{ key: 'description', ok: !! v.description.trim(), message: 'Écris une description.' },
+		{ key: 'themes', ok: ! catalog.themes.length || v.themes.length > 0, message: 'Choisis au moins un thème.' },
+	] );
 	const day = event.days.find( ( d ) => d.date === v.day ) || event.days[ 0 ];
 	const isNewGm = v.gm.mode === NEW;
 	const gm = isNewGm ? { pseudo: v.gm.pseudo, email: v.gm.email } : { id: v.gm.id };
@@ -101,11 +109,9 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 
 	const submit = ( e ) => {
 		e.preventDefault();
-		if ( catalog.themes.length && ! v.themes.length ) {
-			setThemeError( true );
+		if ( ! required.check( formRef.current ) ) {
 			return;
 		}
-		setThemeError( false );
 		const moved = game && ( v.starts_at !== game.starts_at || Number( v.duration ) !== game.duration || v.place !== `${ game.space.id }:${ game.spot }` );
 		if ( moved && game.booked ) {
 			ask( {
@@ -144,9 +150,9 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 				</div>
 			}
 		>
-			<form id="rt-editor" onSubmit={ submit }>
+			<form id="rt-editor" onSubmit={ submit } ref={ formRef } noValidate>
 				<div className="rt-grid2">
-					<Field label="Nom de la table *">
+					<Field label="Nom de la table *" field="title" error={ required.errorFor( 'title' ) }>
 						<input type="text" required minLength={ 3 } maxLength={ 120 } value={ v.title } onChange={ ( e ) => set( { title: e.target.value } ) } />
 					</Field>
 					<Field label="Univers">
@@ -159,7 +165,7 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 					) ) }
 				</datalist>
 
-				<Field label="MJ *">
+				<Field label="MJ *" field="gm" error={ required.errorFor( 'gm' ) }>
 					<select required value={ isNewGm ? NEW : v.gm.id || '' } onChange={ ( e ) => set( { gm: e.target.value === NEW ? { mode: NEW, pseudo: '', email: '' } : { id: Number( e.target.value ) || undefined } } ) }>
 						<option value="">Choisir…</option>
 						<option value={ NEW }>+ Nouvelle personne</option>
@@ -183,7 +189,7 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 					</div>
 				) }
 
-				<Field label="Description *">
+				<Field label="Description *" field="description" error={ required.errorFor( 'description' ) }>
 					<textarea required rows={ 4 } maxLength={ 3000 } value={ v.description } onChange={ ( e ) => set( { description: e.target.value } ) } />
 				</Field>
 
@@ -260,7 +266,7 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 					</Field>
 				</div>
 
-				<TagPicker label="Thèmes *" items={ catalog.themes } value={ v.themes } onChange={ ( themes ) => set( { themes } ) } />
+				<TagPicker label="Thèmes *" field="themes" error={ required.errorFor( 'themes' ) } items={ catalog.themes } value={ v.themes } onChange={ ( themes ) => set( { themes } ) } />
 				<TagPicker label="Triggers warnings" help="Touche un tag pour voir son explication." items={ catalog.triggers } value={ v.triggers } onChange={ ( triggers ) => set( { triggers } ) } />
 				<TagPicker
 					label="Outils de sécurité émotionnelle"
@@ -270,9 +276,9 @@ export default function GameEditor( { data, game, initial, api, run, ask, busy, 
 					onChange={ ( safety_tools ) => set( { safety_tools } ) } // eslint-disable-line camelcase
 				/>
 				<p className="rt-muted rt-small">* Champs obligatoires</p>
-				{ ( themeError || error ) && (
+				{ error && (
 					<p className="rt-error" role="alert">
-						{ themeError ? 'Choisis au moins un thème.' : error }
+						{ error }
 					</p>
 				) }
 			</form>

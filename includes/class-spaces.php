@@ -27,9 +27,27 @@ class Spaces {
 			'name'       => $row->name,
 			'location'   => $row->location,
 			'spot_count' => (int) $row->spot_count,
-			// null = mêmes horaires que l'événement ; sinon horaires par date.
-			'hours'      => $row->hours ? json_decode( $row->hours, true ) : null,
+			// null = mêmes horaires que l'événement ; sinon, par date : { open, ranges: [ { start, end } ] }.
+			'hours'      => $row->hours ? self::normalize_hours( json_decode( $row->hours, true ) ?: [] ) : null,
 		];
+	}
+
+	/** Anciennes données (une seule plage : start, end) → liste de plages. */
+	private static function normalize_hours( array $hours ): array {
+		foreach ( $hours as $date => $h ) {
+			if ( ! empty( $h['open'] ) && ! isset( $h['ranges'] ) ) {
+				$hours[ $date ] = [
+					'open'   => true,
+					'ranges' => [
+						[
+							'start' => $h['start'] ?? '',
+							'end'   => $h['end'] ?? '',
+						],
+					],
+				];
+			}
+		}
+		return $hours;
 	}
 
 	/**
@@ -69,17 +87,13 @@ class Spaces {
 						$hours[ $date ] = [ 'open' => false ];
 						continue;
 					}
-					$start = (string) ( $h['start'] ?? '' );
-					$end   = (string) ( $h['end'] ?? '' );
-					if ( ! Events::is_time( $start ) || ! Events::is_time( $end ) || $start === $end ) {
-						$errors[] = sprintf( '« %s » : horaires invalides le %s.', $label, $date );
-						continue;
+					$ranges = self::sanitize_ranges( $h, $days, $date, $label, $errors );
+					if ( null !== $ranges ) {
+						$hours[ $date ] = [
+							'open'   => true,
+							'ranges' => $ranges,
+						];
 					}
-					$hours[ $date ] = [
-						'open'  => true,
-						'start' => $start,
-						'end'   => $end,
-					];
 				}
 			}
 
@@ -93,6 +107,60 @@ class Spaces {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Plages d'ouverture d'un jour : horaires valides, sans chevauchement, dans l'ordre.
+	 *
+	 * @return array|null null si invalide (l'erreur est ajoutée).
+	 */
+	private static function sanitize_ranges( array $h, array $days, string $date, string $label, array &$errors ): ?array {
+		$list = isset( $h['ranges'] ) ? (array) $h['ranges'] : [ [ 'start' => $h['start'] ?? '', 'end' => $h['end'] ?? '' ] ];
+		$day  = array_values( array_filter( $days, fn( $d ) => $d['date'] === $date ) )[0];
+		$out  = [];
+		foreach ( $list as $r ) {
+			$start = (string) ( $r['start'] ?? '' );
+			$end   = (string) ( $r['end'] ?? '' );
+			if ( ! Events::is_time( $start ) || ! Events::is_time( $end ) || $start === $end ) {
+				$errors[] = sprintf( '« %s » : horaires invalides le %s.', $label, $date );
+				return null;
+			}
+			$out[] = compact( 'start', 'end' );
+		}
+		if ( ! $out ) {
+			$errors[] = sprintf( '« %s » : ajoute au moins une plage horaire le %s, ou décoche « Ouvert ».', $label, $date );
+			return null;
+		}
+		$windows = self::range_windows( $out, $date, $day['start'] );
+		array_multisort( array_column( $windows, 'start' ), $windows, $out );
+		for ( $i = 1; $i < count( $windows ); $i++ ) {
+			if ( $windows[ $i ]['start'] < $windows[ $i - 1 ]['end'] ) {
+				$errors[] = sprintf( '« %s » : les plages horaires du %s se chevauchent.', $label, $date );
+				return null;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Plages d'un jour en dates complètes. Une heure plus tôt que le début de la journée tombe le lendemain
+	 * (journée de 14h à 2h : une plage 0h30–2h est la nuit suivante).
+	 *
+	 * @return array<int, array{start: string, end: string}>
+	 */
+	public static function range_windows( array $ranges, string $date, string $day_start ): array {
+		$next = gmdate( 'Y-m-d', strtotime( $date . ' +1 day' ) );
+		return array_map(
+			function ( $r ) use ( $date, $next, $day_start ) {
+				$start_date = $r['start'] < $day_start ? $next : $date;
+				$end_date   = $r['end'] <= $r['start'] ? gmdate( 'Y-m-d', strtotime( $start_date . ' +1 day' ) ) : $start_date;
+				return [
+					'start' => "$start_date {$r['start']}:00",
+					'end'   => "$end_date {$r['end']}:00",
+				];
+			},
+			$ranges
+		);
 	}
 
 	/**

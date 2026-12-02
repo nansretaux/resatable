@@ -7,8 +7,8 @@ import LogList from './LogList';
 
 const TABS = [
 	{ name: 'links', title: 'Liens & Shortcodes' },
-	{ name: 'log', title: 'Journal' },
 	{ name: 'settings', title: 'Réglages' },
+	{ name: 'log', title: 'Journal' },
 ];
 
 /**

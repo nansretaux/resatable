@@ -128,7 +128,7 @@ export default function LinksPanel( { event, onRegenerate, onCreatePage, busy = 
 						help="Pour gérer les inscriptions sans passer par WordPress."
 						open
 					>
-						<Button variant="secondary" isDestructive disabled={ busy } onClick={ confirmRegenerate }>
+						<Button variant="primary" isDestructive disabled={ busy } onClick={ confirmRegenerate }>
 							Regénérer
 						</Button>
 					</CopyField>

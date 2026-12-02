@@ -151,6 +151,17 @@ class Catalog {
 			'Shadowrun', 'Star Trek Adventures', 'Star Wars', 'Starfinder', 'Symbaroum', 'Tales from the Loop',
 			'Things from the Flood', 'Thirsty Sword Lesbians', 'Vaesen', 'Vampire : la Mascarade', 'Wanderhome',
 			'Warhammer 40 000 : Wrath & Glory', 'Warhammer Fantasy', 'Würm', 'Création personnelle',
+			// Jeux français et européens.
+			'Achtung! Cthulhu', 'Agone', 'Aquelarre', 'Barbarians of Lemuria', 'Blade Runner', 'Bloodlust',
+			'Broken Compass', 'Chroniques Oubliées Galactiques', 'COPS', 'Dark Earth', 'Défis Fantastiques', 'Degenesis',
+			'Donjons & Chatons', 'Dragons', 'Héros & Dragons', 'Hurlements', 'In Nomine Satanis / Magna Veritas',
+			'Inflorenza', 'Kuro', 'L’Empire des Cerisiers', 'L’Œil Noir', 'Les Héritiers', 'Lex Arcana', 'Maléfices',
+			'Mega', 'Metal Adventures', 'Midgard', 'Monastyr', 'Nephilim', 'Neuroshima', 'Oltréé !', 'Patient 13',
+			'Pavillon Noir', 'Polaris', 'Prophecy', 'Retrofutur', 'Shaan', 'Sombre', 'Splittermond',
+			'Te Deum pour un massacre', 'Tenga', 'The Walking Dead Universe', 'The Witcher', 'Trudvang Chronicles',
+			'Troika!', 'Twilight: 2000', 'Wastburg',
+			// Autres jeux courants en convention.
+			'Brindlewood Bay', 'Avatar Legends', 'Mouse Guard', 'Eclipse Phase',
 		];
 		$used = $wpdb->get_col(
 			$wpdb->prepare( 'SELECT DISTINCT universe FROM ' . Events::table( 'games' ) . " WHERE event_id = %d AND universe <> ''", $event_id )

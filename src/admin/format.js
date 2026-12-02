@@ -36,8 +36,8 @@ export function formatDuration( minutes ) {
 	return m ? `${ h } h ${ String( m ).padStart( 2, '0' ) }` : `${ h } h`;
 }
 
-export const durationOptions = Array.from( { length: 23 }, ( _, i ) => {
-	const minutes = 60 + i * 30; // 1 h → 12 h
+export const durationOptions = Array.from( { length: 47 }, ( _, i ) => {
+	const minutes = 60 + i * 30; // 1 h → 24 h
 	return { value: String( minutes ), label: formatDuration( minutes ) };
 } );
 
