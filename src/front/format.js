@@ -64,6 +64,26 @@ export function eventDates( days ) {
 	return `Du ${ from.toLowerCase() } au ${ dayYear( last ).toLowerCase() }`;
 }
 
+export const STATUS_LABELS = {
+	draft: 'Brouillon (visible des orgas uniquement)',
+	gm_open: 'Ouvert aux MJ (création de tables)',
+	open: 'Ouvert aux MJ et aux joueureuses',
+	closed: 'Fermé (consultation seulement)',
+};
+
+/**
+ * Plages d'ouverture d'un jour en dates complètes (« AAAA-MM-JJ HH:MM »), pauses comprises.
+ * Une heure plus tôt que le début du jour tombe le lendemain, comme côté serveur.
+ */
+export function dayRanges( day ) {
+	const list = day.ranges || [ { start: day.start, end: day.end } ];
+	return list.map( ( r ) => {
+		const startDate = r.start < day.start ? nextDate( day.date ) : day.date;
+		const endDate = r.end <= r.start ? nextDate( startDate ) : startDate;
+		return { start: `${ startDate } ${ r.start }`, end: `${ endDate } ${ r.end }` };
+	} );
+}
+
 export const FILL = {
 	open: { label: 'Places disponibles', tone: 'green' },
 	almost: { label: 'Presque complète', tone: 'orange' },

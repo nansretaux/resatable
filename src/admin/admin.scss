@@ -87,6 +87,14 @@
 		gap: 4px;
 	}
 
+	.rt-grid--3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+
+		@media (max-width: 782px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	.rt-checks {
 		display: grid;
 		gap: 8px;

@@ -45,7 +45,7 @@ export default function SpacesEditor( { spaces, days, onChange } ) {
 		}
 	};
 
-	const fullDay = ( day ) => ( { open: true, ranges: [ { start: day.start, end: day.end } ] } );
+	const fullDay = ( day ) => ( { open: true, ranges: day.ranges || [ { start: day.start, end: day.end } ] } );
 	const dayHours = ( space, day ) => space.hours?.[ day.date ] || fullDay( day );
 
 	const toggleCustomHours = ( i, on ) =>

@@ -103,7 +103,10 @@ class Placement {
 	public static function space_windows( array $space, array $window ): array {
 		$hours = $space['hours'][ $window['date'] ] ?? null;
 		if ( ! $space['hours'] || ! $hours ) {
-			return [ $window ];
+			// Horaires de l'événement, avec ses éventuelles pauses.
+			return empty( $window['ranges'] )
+				? [ $window ]
+				: Spaces::range_windows( $window['ranges'], $window['date'], substr( $window['start'], 11, 5 ) );
 		}
 		if ( empty( $hours['open'] ) ) {
 			return [];

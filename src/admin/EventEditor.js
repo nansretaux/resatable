@@ -342,7 +342,7 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 			</Section>
 
 			<Section title="Préréglages des tables">
-				<div className="rt-grid">
+				<div className="rt-grid rt-grid--3">
 					<SelectControl
 						label="Durée maximum"
 						value={ String( s.max_duration ) }
@@ -368,6 +368,8 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						onChange={ ( v ) => setSettings( { players_max: Number( v ) } ) }
 						__nextHasNoMarginBottom
 					/>
+					</div>
+					<div className="rt-grid rt-grid--3">
 						<SelectControl
 							label="Durée par défaut"
 							help="Valeur proposée à la création d’une table."

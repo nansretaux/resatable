@@ -12,7 +12,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
 
 **Pour les orgas (administration WordPress, menu « RésaTable »)**
 
-- Événement sur un ou plusieurs jours, avec ses horaires. Un jour peut finir après minuit.
+- Événement sur un ou plusieurs jours, avec ses horaires, en une ou plusieurs plages par jour. Un jour peut finir après minuit.
 - Lieu, avec un lien facultatif (Google Maps par exemple), boutons « Plus d'infos » et « Billetterie », rappel du contrôle des billets pour les joueureuses ou les MJ, et couleurs de la page : fond, texte, titres principaux et secondaires.
 - Espaces de jeu avec leur nombre de tables. Chaque espace peut avoir ses propres horaires, en une ou plusieurs plages par jour (fermé à midi par exemple), et se duplique en un clic.
 - Un événement se duplique aussi, pour préparer l'édition suivante : jours, espaces et options sont repris, sans les tables ni les personnes.

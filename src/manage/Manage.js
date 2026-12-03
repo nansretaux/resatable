@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { Confirm, Modal, ThemeVars, Toast } from '../front/ui';
 import { createManageApi } from './api';
+import { STATUS_LABELS } from '../front/format';
 import Occupancy from './Occupancy';
 import Tables from './Tables';
 import People from './People';
@@ -190,7 +191,7 @@ export default function Manage( { slug, token, themeVars } ) {
 
 	return wrap(
 		<>
-			{ data.event.status === 'draft' && <p className="rt-banner rt-banner--warn">⚠️ L’événement est en brouillon. La création de tables et les inscriptions sont désactivées.</p> }
+			<p className={ `rt-banner rt-status rt-status--${ data.event.status }` }>Statut : { STATUS_LABELS[ data.event.status ] }</p>
 			<header className="rt-manage__head">
 				<h1 className="rt-h1">Gestion des réservations</h1>
 				<div className="rt-manage__actions">

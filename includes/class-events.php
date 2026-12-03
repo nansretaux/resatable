@@ -440,9 +440,19 @@ class Events {
 	private static function sanitize_days( $days, array &$errors ): array {
 		$out = [];
 		foreach ( (array) $days as $day ) {
-			$date  = (string) ( $day['date'] ?? '' );
-			$start = (string) ( $day['start'] ?? '' );
-			$end   = (string) ( $day['end'] ?? '' );
+			$date   = (string) ( $day['date'] ?? '' );
+			$start  = (string) ( $day['start'] ?? '' );
+			$end    = (string) ( $day['end'] ?? '' );
+			$ranges = null;
+			// Plusieurs plages (ex. 10h–13h puis 15h–20h) : début et fin du jour viennent de la première et de la dernière.
+			if ( ! empty( $day['ranges'] ) && is_array( $day['ranges'] ) && count( $day['ranges'] ) > 1 ) {
+				$ranges = self::sanitize_day_ranges( $day['ranges'], $date, $errors );
+				if ( null === $ranges ) {
+					continue;
+				}
+				$start = $ranges[0]['start'];
+				$end   = end( $ranges )['end'];
+			}
 
 			if ( ! self::is_date( $date ) ) {
 				$errors[] = 'Chaque jour doit avoir une date valide.';
@@ -457,7 +467,7 @@ class Events {
 				continue;
 			}
 			// Une fin plus tôt que le début signifie que la journée finit le lendemain (ex. 14:00 → 02:00).
-			$out[ $date ] = compact( 'date', 'start', 'end' );
+			$out[ $date ] = $ranges ? compact( 'date', 'start', 'end', 'ranges' ) : compact( 'date', 'start', 'end' );
 		}
 
 		if ( ! $out && ! $errors ) {
@@ -483,6 +493,48 @@ class Events {
 		$s['default_min']      = max( (int) $s['players_min'], min( (int) $s['players_max'], (int) $s['default_min'] ) );
 		$s['default_max']      = max( $s['default_min'], min( (int) $s['players_max'], (int) $s['default_max'] ) );
 		return $s;
+	}
+
+	/**
+	 * Plages d'un jour, dans l'ordre, sans chevauchement. Une heure plus tôt que la première plage tombe le lendemain.
+	 *
+	 * @return array|null null si invalide (l'erreur est ajoutée).
+	 */
+	private static function sanitize_day_ranges( array $list, string $date, array &$errors ): ?array {
+		$out = [];
+		foreach ( $list as $r ) {
+			$start = (string) ( $r['start'] ?? '' );
+			$end   = (string) ( $r['end'] ?? '' );
+			if ( ! self::is_time( $start ) || ! self::is_time( $end ) || $start === $end ) {
+				$errors[] = sprintf( 'Horaires invalides pour le %s.', $date );
+				return null;
+			}
+			$out[] = compact( 'start', 'end' );
+		}
+		// Le jour commence à la plage qui donne la journée la plus courte : « 10h–13h, 15h–1h » commence à 10h,
+		// « 15h–20h, 0h30–2h » commence à 15h (la seconde plage est la nuit suivante), quel que soit l'ordre de saisie.
+		$best = null;
+		foreach ( $out as $candidate ) {
+			$try  = Spaces::range_windows( $out, $date, $candidate['start'] );
+			$span = strtotime( max( array_column( $try, 'end' ) ) ) - strtotime( min( array_column( $try, 'start' ) ) );
+			if ( null === $best || $span < $best[0] ) {
+				$best = [ $span, $candidate['start'] ];
+			}
+		}
+		$windows = Spaces::range_windows( $out, $date, $best[1] );
+		array_multisort( array_column( $windows, 'start' ), $windows, $out );
+		$windows = Spaces::range_windows( $out, $date, $out[0]['start'] );
+		for ( $i = 1; $i < count( $windows ); $i++ ) {
+			if ( $windows[ $i ]['start'] < $windows[ $i - 1 ]['end'] ) {
+				$errors[] = sprintf( 'Les plages horaires du %s se chevauchent.', $date );
+				return null;
+			}
+		}
+		if ( $windows && strtotime( end( $windows )['end'] ) - strtotime( $windows[0]['start'] ) >= DAY_IN_SECONDS ) {
+			$errors[] = sprintf( 'Les plages du %s couvrent plus de 24 heures.', $date );
+			return null;
+		}
+		return $out;
 	}
 
 	private static function sanitize_settings( array $s, array &$errors ): array {

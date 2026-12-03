@@ -26,9 +26,10 @@ class Schedule {
 				$end = gmdate( 'Y-m-d', strtotime( $day['date'] . ' +1 day' ) ) . ' ' . $day['end'] . ':00';
 			}
 			$out[] = [
-				'date'  => $day['date'],
-				'start' => $start,
-				'end'   => $end,
+				'date'   => $day['date'],
+				'start'  => $start,
+				'end'    => $end,
+				'ranges' => $day['ranges'] ?? null, // Pauses dans la journée : voir Placement::space_windows().
 			];
 		}
 		return $out;

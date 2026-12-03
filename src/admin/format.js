@@ -1,9 +1,5 @@
-export const STATUS_LABELS = {
-	draft: 'Brouillon (visible des orgas uniquement)',
-	gm_open: 'Ouvert aux MJ (création de tables)',
-	open: 'Ouvert aux MJ et aux joueureuses',
-	closed: 'Fermé (consultation seulement)',
-};
+// Intitulés des statuts, partagés avec la page publique (même texte partout).
+export { STATUS_LABELS } from '../front/format';
 
 export const REMINDER_LABELS = {
 	'7d': '1 semaine avant',

@@ -1,6 +1,6 @@
 // Calculs d'horaires de la grille d'occupation et du formulaire de table des orgas.
 export { dayLong, dayShort, duration, eventDayOf, hour, parseLocal } from '../front/format';
-import { parseLocal } from '../front/format';
+import { dayRanges, parseLocal } from '../front/format';
 
 const pad = ( n ) => String( n ).padStart( 2, '0' );
 
@@ -29,7 +29,7 @@ export function windowOf( date, start, end ) {
 export function spaceWindows( space, day ) {
 	const h = space.hours?.[ day.date ];
 	if ( ! space.hours || ! h ) {
-		return [ windowOf( day.date, day.start, day.end ) ];
+		return dayRanges( day ); // Horaires de l'événement, pauses comprises.
 	}
 	if ( ! h.open ) {
 		return [];
@@ -41,12 +41,13 @@ export function spaceWindows( space, day ) {
 	} );
 }
 
-/** Heures de début possibles pour un jour, par quart d'heure. */
+/** Heures de début possibles pour un jour, par quart d'heure, hors pauses. */
 export function startTimes( day ) {
-	const w = windowOf( day.date, day.start, day.end );
 	const out = [];
-	for ( let t = w.start; t < w.end; t = addMinutes( t, 15 ) ) {
-		out.push( t );
+	for ( const r of dayRanges( day ) ) {
+		for ( let t = r.start; t < r.end; t = addMinutes( t, 15 ) ) {
+			out.push( t );
+		}
 	}
 	return out;
 }

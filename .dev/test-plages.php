@@ -81,4 +81,36 @@ ok( 'solutions proposées dans les plages ouvertes', $c['conflicts'] && $alt, im
 ok( 'jour fermé : rien', null === Placement::find( $ev, "$d2 11:00:00", 60 ) || $sp['Salle'] !== Placement::find( $ev, "$d2 11:00:00", 60 )['space_id'] );
 
 Events::delete( $ev['id'] );
+
+echo "== Plages horaires d'un jour de l'événement\n";
+$bad = Events::save( array_merge( $base, [ 'days' => [ [ 'date' => $d1, 'ranges' => [ [ 'start' => '10:00', 'end' => '14:00' ], [ 'start' => '13:00', 'end' => '20:00' ] ] ] ], 'spaces' => [ [ 'name' => 'A', 'spot_count' => 1 ] ] ] ) );
+ok( 'plages qui se chevauchent : refusé', is_wp_error( $bad ), is_wp_error( $bad ) ? $bad->get_error_message() : '' );
+$ev = Events::save(
+	array_merge(
+		$base,
+		[
+			'days'   => [
+				[ 'date' => $d1, 'start' => '00:00', 'end' => '00:00', 'ranges' => [ [ 'start' => '15:00', 'end' => '01:00' ], [ 'start' => '10:00', 'end' => '13:00' ] ] ],
+				[ 'date' => $d2, 'start' => '10:00', 'end' => '20:00' ],
+			],
+			'spaces' => [
+				[ 'name' => 'Salle', 'spot_count' => 1 ],
+				[ 'name' => 'Cave', 'spot_count' => 1, 'hours' => [ $d1 => [ 'open' => true, 'ranges' => [ [ 'start' => '12:00', 'end' => '16:00' ] ] ] ] ],
+			],
+		]
+	)
+);
+$day = $ev['days'][0];
+ok( 'plages remises dans l’ordre, début et fin calculés', ! is_wp_error( $ev ) && '10:00' === $day['start'] && '01:00' === $day['end'] && '10:00' === $day['ranges'][0]['start'], is_wp_error( $ev ) ? $ev->get_error_message() : "{$day['start']}–{$day['end']}" );
+ok( 'jour à une seule plage : pas de liste', ! isset( $ev['days'][1]['ranges'] ) );
+$sp = array_column( $ev['spaces'], 'id', 'name' );
+$at = fn( $start, $duration ) => Placement::find( $ev, "$d1 $start:00", $duration );
+ok( '10h–13h : ouvert', $sp['Salle'] === ( $at( '10:00', 180 )['space_id'] ?? 0 ) );
+ok( '13h–14h : pause, la Salle (horaires de l’événement) est fermée', $sp['Cave'] === ( $at( '13:00', 60 )['space_id'] ?? 0 ) );
+ok( '12h–16h : seule la Cave, qui a ses propres horaires', $sp['Cave'] === ( $at( '12:00', 240 )['space_id'] ?? 0 ) );
+ok( '23h–1h : la nuit suivante, dans la seconde plage', $sp['Salle'] === ( $at( '23:00', 120 )['space_id'] ?? 0 ) );
+[ , $details ] = Placement::explain( $ev, "$d1 12:30:00", 60 );
+ok( 'raison de la pause', str_contains( implode( ' ', $details ), 'Salle n’est ouvert que de 10h à 13h et de 15h à 1h' ), implode( ' | ', $details ) );
+Events::delete( $ev['id'] );
+
 echo $GLOBALS['rt_fail'] ? "\n{$GLOBALS['rt_fail']} ÉCHEC(S)\n" : "\nTout est bon.\n";

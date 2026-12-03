@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { Modal } from './ui';
 import { ConflictBox, useConflicts } from './conflicts';
 import { FieldError, invalid, useRequired } from './required';
-import { dayLong, dayShort, duration as fmtDuration, eventDayOf, hour, parseLocal } from './format';
+import { dayLong, dayRanges, dayShort, duration as fmtDuration, eventDayOf, hour, parseLocal } from './format';
 
 const STEP = 15;
 
@@ -10,8 +10,9 @@ const pad = ( n ) => String( n ).padStart( 2, '0' );
 const toLocal = ( d ) =>
 	`${ d.getFullYear() }-${ pad( d.getMonth() + 1 ) }-${ pad( d.getDate() ) } ${ pad( d.getHours() ) }:${ pad( d.getMinutes() ) }`;
 
-/** Heures de début possibles pour une journée (une journée qui finit après minuit continue le lendemain). */
+/** Heures de début possibles pour une journée, hors pauses (une journée qui finit après minuit continue le lendemain). */
 function startTimes( day ) {
+	const ranges = dayRanges( day );
 	const start = parseLocal( `${ day.date } ${ day.start }` );
 	const end = parseLocal( `${ day.date } ${ day.end }` );
 	if ( day.end <= day.start ) {
@@ -20,6 +21,9 @@ function startTimes( day ) {
 	const out = [];
 	for ( const t = new Date( start ); t < end; t.setMinutes( t.getMinutes() + STEP ) ) {
 		const value = toLocal( t );
+		if ( ! ranges.some( ( r ) => value >= r.start && value < r.end ) ) {
+			continue;
+		}
 		out.push( {
 			value,
 			label: hour( value ) + ( value.slice( 0, 10 ) !== day.date ? ' (nuit)' : '' ),

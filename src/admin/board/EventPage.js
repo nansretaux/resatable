@@ -6,8 +6,8 @@ import LinksPanel from '../LinksPanel';
 import LogList from './LogList';
 
 const TABS = [
-	{ name: 'links', title: 'Liens & Shortcodes' },
 	{ name: 'settings', title: 'Réglages' },
+	{ name: 'links', title: 'Liens & Shortcodes' },
 	{ name: 'log', title: 'Journal' },
 ];
 
@@ -32,7 +32,7 @@ export default function EventPage( { id, onBack } ) {
 	}, [ id ] );
 
 	const asked = new URLSearchParams( window.location.search ).get( 'tab' );
-	const initialTab = TABS.some( ( t ) => t.name === asked ) ? asked : 'links';
+	const initialTab = TABS.some( ( t ) => t.name === asked ) ? asked : 'settings';
 	const rememberTab = ( tab ) => {
 		const url = new URL( window.location.href );
 		url.searchParams.set( 'tab', tab );

@@ -46,7 +46,7 @@ function canAct( game, { me, eventOpen } ) {
  * Carte d'une table. Sans onOpen (shortcode « liste »), la carte n'est pas cliquable
  * et montre le début de la description à la place.
  */
-export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions } ) {
+export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite, pageUrl, onNotify, booking, actions, share = true } ) {
 	const readOnly = ! onOpen;
 	const themes = game.themes
 		.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id )
@@ -74,7 +74,7 @@ export function GameCard( { game, catalog, favorite, booked, onOpen, onFavorite,
 					</p>
 				</div>
 				<div className="rt-card__tools">
-					<Share game={ game } url={ pageUrl } onCopied={ onNotify } />
+					{ share && <Share game={ game } url={ pageUrl } onCopied={ onNotify } /> }
 					{ onFavorite && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
 				</div>
 			</div>
@@ -252,7 +252,7 @@ function BookingArea( { game, me, eventOpen, booked, busy, onBook, onUnbook, onE
 	);
 }
 
-export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp, pageUrl, onNotify, footer, players: orgaPlayers } ) {
+export function GameDetail( { game, days, catalog, me, eventOpen, favorite, booked, busy, onClose, onFavorite, onBook, onUnbook, onEdit, onCancel, onHelp, pageUrl, onNotify, footer, players: orgaPlayers, readOnly = false } ) {
 	const day = eventDayOf( game.starts_at, days );
 	const themes = game.themes.map( ( id ) => catalog.themes.find( ( t ) => t.id === id )?.label || id );
 	const isOwner = me && game.gm.id === me.id;
@@ -265,7 +265,8 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 			onClose={ onClose }
 			className="rt-modal--full"
 			footer={
-				footer || (
+				! readOnly &&
+				( footer || (
 					<BookingArea
 						game={ game }
 						me={ me }
@@ -277,7 +278,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 						onEdit={ onEdit }
 						onCancel={ onCancel }
 					/>
-				)
+				) )
 			}
 		>
 			<div className="rt-detail">
@@ -287,7 +288,7 @@ export function GameDetail( { game, days, catalog, me, eventOpen, favorite, book
 						<p>MJ : { game.gm.pseudo }</p>
 					</div>
 					<div className="rt-card__tools">
-						<Share game={ game } url={ pageUrl } onCopied={ onNotify } />
+						{ ! readOnly && <Share game={ game } url={ pageUrl } onCopied={ onNotify } /> }
 						{ onFavorite && <Star on={ favorite } title={ game.title } onClick={ () => onFavorite( game ) } /> }
 					</div>
 				</div>

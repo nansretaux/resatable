@@ -1,29 +1,18 @@
 import { dayShort, duration, eventDayOf, hour, parseLocal } from './format';
 
 const minutes = ( a, b ) => Math.round( ( parseLocal( b ) - parseLocal( a ) ) / 60000 );
-const pad = ( n ) => String( n ).padStart( 2, '0' );
 
-/** Horaires d'une journée (une fin plus tôt que le début finit le lendemain). */
+/** Minutes depuis minuit le jour de l'événement (une heure de la nuit suivante dépasse 1440). */
+const sinceMidnight = ( day, datetime ) => minutes( `${ day.date } 00:00`, datetime );
+
+/** Horaires d'une journée sur l'axe commun (une fin plus tôt que le début finit le lendemain). */
 function dayWindow( day ) {
-	const start = `${ day.date } ${ day.start }`;
-	let end = `${ day.date } ${ day.end }`;
+	const from = sinceMidnight( day, `${ day.date } ${ day.start }` );
+	let to = sinceMidnight( day, `${ day.date } ${ day.end }` );
 	if ( day.end <= day.start ) {
-		const d = parseLocal( end );
-		d.setDate( d.getDate() + 1 );
-		end = `${ d.getFullYear() }-${ pad( d.getMonth() + 1 ) }-${ pad( d.getDate() ) } ${ day.end }`;
+		to += 24 * 60;
 	}
-	return { start, total: minutes( start, end ) };
-}
-
-/** Repères toutes les 3 heures, sur des heures rondes. */
-function ticks( { start, total } ) {
-	const out = [];
-	const first = parseLocal( start );
-	const lead = first.getMinutes() ? 60 - first.getMinutes() : 0;
-	for ( let m = lead; m < total; m += 180 ) {
-		out.push( { left: ( m / total ) * 100, label: `${ new Date( first.getTime() + m * 60000 ).getHours() }h` } );
-	}
-	return out;
+	return { from, to };
 }
 
 const place = ( g ) => `${ g.space.name }, table ${ g.spot }`;
@@ -62,39 +51,45 @@ export default function Planning( { played, led, days, onOpen } ) {
 		.map( ( day ) => ( { day, win: dayWindow( day ), items: items.filter( ( i ) => eventDayOf( i.game.starts_at, days ) === day.date ) } ) )
 		.filter( ( r ) => r.items.length );
 
-	// Même échelle pour tous les jours, calée sur la journée la plus longue.
-	const longest = Math.max( ...rows.map( ( r ) => r.win.total ) );
+	// Toutes les journées sur le même axe horaire : 18h tombe au même endroit sur chaque ligne.
+	const axisFrom = Math.floor( Math.min( ...rows.map( ( r ) => r.win.from ) ) / 60 ) * 60;
+	const axisTo = Math.ceil( Math.max( ...rows.map( ( r ) => r.win.to ) ) / 60 ) * 60;
+	const span = Math.max( 60, axisTo - axisFrom );
+	const pct = ( m ) => `${ ( ( m - axisFrom ) / span ) * 100 }%`;
+	const ticks = [];
+	for ( let m = axisFrom; m < axisTo; m += 180 ) {
+		ticks.push( m );
+	}
 
 	return (
 		<div className="rt-planning">
 			<div className="rt-timeline">
+				<div className="rt-timeline__day rt-timeline__day--axis" aria-hidden="true">
+					<div className="rt-timeline__label" />
+					<div className="rt-timeline__ticks">
+						{ ticks.map( ( m ) => (
+							<span key={ m } style={ { left: pct( m ) } }>
+								{ Math.floor( m / 60 ) % 24 }h
+							</span>
+						) ) }
+					</div>
+				</div>
 				{ rows.map( ( { day, win, items: list } ) => (
 					<div className="rt-timeline__day" key={ day.date }>
 						<div className="rt-timeline__label">{ dayShort( day.date ) }</div>
-						<div className="rt-timeline__body" style={ { flex: `0 1 ${ ( win.total / longest ) * 100 }%` } }>
-							<div className="rt-timeline__ticks" aria-hidden="true">
-								{ ticks( win ).map( ( t ) => (
-									<span key={ t.left } style={ { left: `${ t.left }%` } }>
-										{ t.label }
-									</span>
-								) ) }
-							</div>
-							<div className="rt-timeline__track">
-								{ list.map( ( item ) => {
-									const left = Math.max( 0, minutes( win.start, item.game.starts_at ) );
-									return (
-										<Slot
-											key={ item.game.id }
-											item={ item }
-											onOpen={ onOpen }
-											style={ {
-												left: `${ ( left / win.total ) * 100 }%`,
-												width: `${ ( Math.min( item.game.duration, win.total - left ) / win.total ) * 100 }%`,
-											} }
-										/>
-									);
-								} ) }
-							</div>
+						<div className="rt-timeline__track">
+							<span className="rt-timeline__open" style={ { left: pct( win.from ), width: `${ ( ( win.to - win.from ) / span ) * 100 }%` } } />
+							{ list.map( ( item ) => {
+								const start = sinceMidnight( day, item.game.starts_at );
+								return (
+									<Slot
+										key={ item.game.id }
+										item={ item }
+										onOpen={ onOpen }
+										style={ { left: pct( start ), width: `${ ( Math.min( item.game.duration, axisTo - start ) / span ) * 100 }%` } }
+									/>
+								);
+							} ) }
 						</div>
 					</div>
 				) ) }

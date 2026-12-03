@@ -862,6 +862,10 @@
 		text-underline-offset: 3px;
 	}
 
+	.rt-status {
+		font-size: 14px;
+	}
+
 	.rt-welcome__ticket {
 		flex-basis: 100%;
 	}
@@ -980,7 +984,7 @@
 
 	.rt-timeline__day {
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		min-width: 680px;
 
 		& + & {
@@ -988,25 +992,19 @@
 		}
 	}
 
-	.rt-timeline__day::after {
-		content: "";
-		flex: 1;
+	.rt-timeline__day--axis {
+		margin-bottom: -6px;
 	}
 
 	.rt-timeline__label {
 		flex: none;
 		width: 104px;
-		padding-bottom: 34px;
 		font-weight: 500;
-	}
-
-	.rt-timeline__body {
-		flex: 1;
-		min-width: 0;
 	}
 
 	.rt-timeline__ticks {
 		position: relative;
+		flex: 1;
 		height: 22px;
 		color: var(--rt-muted);
 		font-size: 13px;
@@ -1016,11 +1014,24 @@
 		}
 	}
 
+	// La ligne couvre l'axe commun ; la zone claire correspond aux horaires de ce jour.
 	.rt-timeline__track {
 		position: relative;
+		flex: 1;
 		height: 92px;
 		border-radius: 12px;
+		background: repeating-linear-gradient(135deg, transparent 0 8px, var(--rt-surface-2) 8px 9px);
+	}
+
+	.rt-timeline__open {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		border-radius: 12px;
 		background: var(--rt-surface-2);
+	}
+
+	.rt-timeline__track {
 
 		.rt-slot {
 			position: absolute;

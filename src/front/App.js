@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { createApi, tokenStore } from './api';
-import { Confirm, ThemeVars, Toast } from './ui';
+import { Confirm, Modal, ThemeVars, Toast } from './ui';
 import GameForm from './GameForm';
 import Help from './Help';
 import Hero from './Hero';
@@ -8,7 +8,7 @@ import Identify from './Identify';
 import Planning from './Planning';
 import { GameCard, GameDetail } from './Games';
 import { EMPTY_FILTERS, Filters, applyFilters } from './Filters';
-import { dayLong, dayShort, eventDayOf, hour } from './format';
+import { STATUS_LABELS, dayLong, dayShort, eventDayOf, hour } from './format';
 
 function Section( { title, id, action, children } ) {
 	return (
@@ -197,7 +197,9 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 
 	const detail = detailId ? games.find( ( g ) => g.id === detailId ) : null;
 
-	const allTables = ( interactive ) => (
+	const allTables = ( mode ) => {
+		const interactive = mode === 'full';
+		return (
 		<Section title={ `Toutes les tables (${ games.length })` } id={ `rt-all-${ slug }` }>
 			<Filters
 				filters={ activeFilters }
@@ -228,8 +230,9 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 								catalog={ catalog }
 								favorite={ interactive && isFavorite( g.id ) }
 								booked={ interactive && isBooked( g.id ) }
-								onOpen={ interactive ? openDetail : undefined }
+								onOpen={ mode === 'list' ? undefined : openDetail }
 								onFavorite={ interactive ? toggleFavorite : undefined }
+								share={ mode !== 'browse' }
 								pageUrl={ event.page_url }
 								onNotify={ notify }
 								booking={
@@ -243,27 +246,30 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 				</div>
 			) ) }
 		</Section>
-	);
+		);
+	};
 
 	if ( listOnly ) {
 		return (
 			<ThemeVars.Provider value={ themeVars }>
 				<div className="rt-scope rt-app rt-app--list" style={ themeVars }>
 					<Hero event={ event } />
-					{ allTables( false ) }
+					{ allTables( 'list' ) }
 					<Toast toast={ toast } />
 				</div>
 			</ThemeVars.Provider>
 		);
 	}
 
-	// Ouvert aux MJ seulement : le lien joueureuses n'affiche que ce message (les MJ voient la page normale).
+	// Ouvert aux MJ seulement : le lien joueureuses montre les tables déjà créées, sans aucune action.
 	if ( event.status === 'gm_open' && ! gmContext && ! state.preview ) {
 		return (
 			<ThemeVars.Provider value={ themeVars }>
 				<div className="rt-scope rt-app" style={ themeVars }>
+					<p className="rt-banner">📖Les MJs préparent leur table. Les inscriptions ne sont pas encore ouvertes. Reviens bientôt !</p>
 					<Hero event={ event } />
-					<p className="rt-banner">Les inscriptions ne sont pas encore ouvertes. Reviens bientôt !</p>
+					{ allTables( 'browse' ) }
+					{ detail && <GameDetail game={ detail } days={ days } catalog={ catalog } readOnly onClose={ () => openDetail( null ) } /> }
 				</div>
 			</ThemeVars.Provider>
 		);
@@ -361,15 +367,10 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					</p>
 				) }
 
-				{ state.preview && (
-					<p className="rt-banner rt-banner--warn">
-						⚠️ L’événement est en brouillon. La création de tables et les inscriptions sont désactivées.
-					</p>
+				{ /* « Ouvert aux MJ et aux joueureuses » ne s'affiche que sur la page de gestion. */ }
+				{ 'open' !== event.status && (
+					<p className={ `rt-banner rt-status rt-status--${ event.status }` }>Statut : { STATUS_LABELS[ event.status ] }</p>
 				) }
-				{ event.status === 'gm_open' && (
-					<p className="rt-banner">📖Les MJs préparent leurs tables. Les inscriptions des joueureuses ouvriront bientôt.</p>
-				) }
-				{ event.status === 'closed' && <p className="rt-banner rt-banner--warn">🔒Les inscriptions sont fermées.</p> }
 				<Hero event={ event } />
 
 				<div className="rt-welcome">
@@ -411,15 +412,14 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 
 				{ linkError && ! me && <p className="rt-banner rt-banner--warn">{ linkError }</p> }
 				{ validated && (
-					<p className="rt-banner rt-banner--row">
-						<span>
-							✅ C’est validé ! Si la page de réservation est ouverte dans un autre onglet, elle est connectée aussi : tu
-							peux fermer celui-ci.
-						</span>
-						<button type="button" className="rt-link" onClick={ () => setValidated( false ) }>
-							Compris
-						</button>
-					</p>
+					<Modal title="✅ Identification validée !" onClose={ () => setValidated( false ) } className="rt-modal--small">
+						<p>Tu peux fermer l’onglet précédent.</p>
+						<div className="rt-stack">
+							<button type="button" className="rt-btn rt-btn--primary rt-btn--block" onClick={ () => setValidated( false ) }>
+								Compris
+							</button>
+						</div>
+					</Modal>
 				) }
 
 				{ me?.cancelled
@@ -474,7 +474,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					) }
 				</Section>
 
-				{ allTables( true ) }
+				{ allTables( 'full' ) }
 
 				{ detail && (
 					<GameDetail
