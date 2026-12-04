@@ -318,6 +318,14 @@
 	}
 
 	// Champs
+	// Précision discrète sous un champ.
+	.rt-field__hint {
+		margin: -8px 0 14px;
+		color: var(--rt-muted);
+		font-size: 13px;
+		line-height: 1.4;
+	}
+
 	.rt-field {
 		display: block;
 		margin-bottom: 14px;
@@ -1286,6 +1294,11 @@
 		border-top: 1px solid var(--rt-border);
 		text-align: center;
 		font-size: 14px;
+	}
+
+	.rt-footer__sep {
+		margin: 0 8px;
+		color: var(--rt-muted);
 	}
 
 	.rt-toast {

@@ -54,15 +54,15 @@ function ListEditor( { items, onChange, withDescription, addLabel, labelName = '
 	);
 }
 
-function FaqEditor( { items, onChange } ) {
+function FaqEditor( { items, onChange, qLabel = 'Question', aLabel = 'Réponse', addLabel = '+ Ajouter une question' } ) {
 	const update = ( i, patch ) => onChange( items.map( ( it, j ) => ( j === i ? { ...it, ...patch } : it ) ) );
 	return (
 		<div className="rt-list-editor">
 			{ items.map( ( item, i ) => (
 				<div className="rt-list-editor__item" key={ i }>
 					<div className="rt-list-editor__fields">
-						<TextControl label="Question" value={ item.q } onChange={ ( q ) => update( i, { q } ) } __nextHasNoMarginBottom />
-						<TextareaControl label="Réponse" rows={ 3 } value={ item.a } onChange={ ( a ) => update( i, { a } ) } help="Les liens (https://…) deviennent cliquables." __nextHasNoMarginBottom />
+						<TextControl label={ qLabel } value={ item.q } onChange={ ( q ) => update( i, { q } ) } __nextHasNoMarginBottom />
+						<TextareaControl label={ aLabel } rows={ 3 } value={ item.a } onChange={ ( a ) => update( i, { a } ) } help="Les liens (https://…) deviennent cliquables." __nextHasNoMarginBottom />
 					</div>
 					<div className="rt-list-editor__actions">
 						<Button size="small" icon="arrow-up-alt2" label="Monter" disabled={ i === 0 } onClick={ () => onChange( items.map( ( it, j ) => ( j === i - 1 ? items[ i ] : j === i ? items[ i - 1 ] : it ) ) ) } />
@@ -71,7 +71,7 @@ function FaqEditor( { items, onChange } ) {
 				</div>
 			) ) }
 			<Button variant="secondary" onClick={ () => onChange( [ ...items, { q: '', a: '' } ] ) }>
-				+ Ajouter une question
+				{ addLabel }
 			</Button>
 		</div>
 	);
@@ -178,6 +178,20 @@ export default function HelpEditor() {
 					checked={ help.contact_enabled }
 					onChange={ ( contact_enabled ) => setHelp( { contact_enabled } ) } // eslint-disable-line camelcase
 					__nextHasNoMarginBottom
+				/>
+			</Section>
+
+			<Section title="Politique de confidentialité">
+				<p className="rt-hint">
+					Affichée par le lien « Politique de confidentialité » à côté de « Aide / FAQ ». Dans les textes, <code>{ '{jours}' }</code> devient le
+					délai de suppression des mails de l’événement (« 30 jours ») et <code>{ '{contact}' }</code> son mail de contact des orgas.
+				</p>
+				<FaqEditor
+					items={ help.privacy }
+					onChange={ ( privacy ) => setHelp( { privacy } ) }
+					qLabel="Titre"
+					aLabel="Texte"
+					addLabel="+ Ajouter une partie"
 				/>
 			</Section>
 

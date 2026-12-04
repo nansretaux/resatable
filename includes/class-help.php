@@ -43,6 +43,33 @@ class Help {
 				],
 			],
 			'contact_enabled' => true,
+			// {jours} : délai de suppression des mails de l'événement. {contact} : mail de contact des orgas.
+			'privacy'         => [
+				[
+					'q' => 'Qui sommes-nous ?',
+					'a' => 'Les orgas de l’événement. Tu peux nous écrire à {contact}.',
+				],
+				[
+					'q' => 'Ce que nous enregistrons',
+					'a' => 'Ton mail, ton pseudo, les tables que tu mènes, celles où tu es inscrit·e et tes favoris.',
+				],
+				[
+					'q' => 'Pourquoi',
+					'a' => 'Pour t’identifier et t’envoyer les infos sur tes tables (confirmations, changements, rappels). Les orgas peuvent voir ton mail pour te contacter au sujet d’une table. Il n’est jamais utilisé pour autre chose, ni transmis ou vendu à qui que ce soit.',
+				],
+				[
+					'q' => 'Combien de temps',
+					'a' => 'Ton mail est supprimé {jours} après la fin de l’événement. Ton pseudo et tes inscriptions restent jusqu’à ce que les orgas suppriment les infos de l’événement.',
+				],
+				[
+					'q' => 'Dans ton navigateur',
+					'a' => 'Un simple jeton de connexion, pour que tu restes identifié·e. Pas de cookie publicitaire ni de suivi.',
+				],
+				[
+					'q' => 'Tes droits',
+					'a' => 'Tu peux demander à voir, corriger ou supprimer tes données en écrivant à {contact}. Tu peux aussi saisir la CNIL : https://www.cnil.fr',
+				],
+			],
 		];
 	}
 
@@ -60,11 +87,20 @@ class Help {
 				$faq[] = compact( 'q', 'a' );
 			}
 		}
+		$privacy = [];
+		foreach ( array_slice( (array) ( $data['privacy'] ?? [] ), 0, 30 ) as $item ) {
+			$q = mb_substr( trim( sanitize_text_field( (string) ( $item['q'] ?? '' ) ) ), 0, 200 );
+			$a = mb_substr( trim( sanitize_textarea_field( (string) ( $item['a'] ?? '' ) ) ), 0, 3000 );
+			if ( '' !== $q && '' !== $a ) {
+				$privacy[] = compact( 'q', 'a' );
+			}
+		}
 		$help = [
 			'tw_intro'        => mb_substr( trim( sanitize_textarea_field( (string) ( $data['tw_intro'] ?? '' ) ) ), 0, 3000 ),
 			'safety_intro'    => mb_substr( trim( sanitize_textarea_field( (string) ( $data['safety_intro'] ?? '' ) ) ), 0, 3000 ),
 			'faq'             => $faq,
 			'contact_enabled' => rest_sanitize_boolean( $data['contact_enabled'] ?? true ),
+			'privacy'         => $privacy,
 		];
 		update_option( self::OPTION, $help, false );
 		return $help;

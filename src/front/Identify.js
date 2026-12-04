@@ -6,7 +6,9 @@ import { emailSuggestion } from './format';
  * Identification par mail. Mail connu : connexion directe. Mail inconnu : pseudo, puis mail de vérification.
  * link : jeton d'un lien de mail déjà cliqué dont le pseudo vient d'être pris (il reste à en choisir un autre).
  */
-export default function Identify( { api, mj, gmContext, link = '', onDone, onClose } ) {
+const days = ( n ) => `${ n } jour${ n > 1 ? 's' : '' }`;
+
+export default function Identify( { api, mj, gmContext, link = '', retentionDays = 30, onDone, onClose } ) {
 	const [ step, setStep ] = useState( link ? 'rename' : 'email' );
 	const [ email, setEmail ] = useState( '' );
 	const [ pseudo, setPseudo ] = useState( '' );
@@ -121,6 +123,10 @@ export default function Identify( { api, mj, gmContext, link = '', onDone, onClo
 								onChange={ ( e ) => setEmail( e.target.value ) }
 							/>
 						</label>
+						<p className="rt-field__hint">
+							Ton mail sert uniquement à t’identifier et à t’envoyer les infos sur tes tables. Il sera supprimé de notre base de
+							données { days( retentionDays ) } après l’événement.
+						</p>
 						{ suggestion && (
 							<button type="button" className="rt-suggest" onClick={ () => setEmail( suggestion ) }>
 								Tu voulais dire { suggestion } ?

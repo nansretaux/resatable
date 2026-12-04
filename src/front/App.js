@@ -3,6 +3,7 @@ import { createApi, tokenStore } from './api';
 import { Confirm, Modal, ThemeVars, Toast } from './ui';
 import GameForm from './GameForm';
 import Help from './Help';
+import Privacy from './Privacy';
 import Hero from './Hero';
 import Identify from './Identify';
 import Planning from './Planning';
@@ -57,6 +58,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 		}
 	} );
 	const [ help, setHelp ] = useState( () => ( window.location.hash === '#aide' ? { section: null } : null ) );
+	const [ privacy, setPrivacy ] = useState( false );
 	const [ linkError, setLinkError ] = useState( null );
 	const [ validated, setValidated ] = useState( false );
 	const pending = useRef( null );
@@ -531,6 +533,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 						api={ api }
 						mj={ gmLinkValid ? mj : '' }
 						gmContext={ gmContext }
+						retentionDays={ event.retention_days }
 						link={ typeof identifying === 'string' ? identifying : '' }
 						onDone={ onIdentified }
 						onClose={ () => {
@@ -544,7 +547,19 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					<button type="button" className="rt-link" onClick={ () => setHelp( { section: null } ) }>
 						Aide / FAQ
 					</button>
+					{ state.help.privacy?.length > 0 && (
+						<>
+							<span className="rt-footer__sep" aria-hidden="true">
+								·
+							</span>
+							<button type="button" className="rt-link" onClick={ () => setPrivacy( true ) }>
+								Politique de confidentialité
+							</button>
+						</>
+					) }
 				</footer>
+
+				{ privacy && <Privacy help={ state.help } event={ event } onClose={ () => setPrivacy( false ) } /> }
 
 				{ help && (
 					<Help

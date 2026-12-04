@@ -33,7 +33,7 @@ export default function ClearPeople( { eventId, counts, onDone } ) {
 	return (
 		<Card className="rt-card rt-danger">
 			<CardHeader>
-				<h2>Réutiliser l’événement</h2>
+				<h2>Supprimer les infos Joueureuses et MJs / Réutiliser l’événement</h2>
 			</CardHeader>
 			<CardBody>
 				<p>

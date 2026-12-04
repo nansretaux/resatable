@@ -170,6 +170,7 @@ class Rest_Public {
 				'default_max'     => $event['settings']['default_max'],
 				'can_create'      => Games::can_create( $event ),
 				'retention_days'  => $event['settings']['retention_days'],
+				'contact_email'   => is_email( $event['settings']['contact_email'] ) ? $event['settings']['contact_email'] : '',
 			],
 			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
 			'games'   => Games::public_list( $event ),
