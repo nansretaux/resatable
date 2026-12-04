@@ -4,6 +4,7 @@ import { createPage, errorMessages, getBoard, regenerateToken } from '../api';
 import EventEditor from '../EventEditor';
 import LinksPanel from '../LinksPanel';
 import LogList from './LogList';
+import ClearPeople from './ClearPeople';
 
 const TABS = [
 	{ name: 'settings', title: 'Réglages' },
@@ -110,7 +111,20 @@ export default function EventPage( { id, onBack } ) {
 							</>
 						) }
 						{ tab.name === 'log' && <LogList board={ board } /> }
-						{ tab.name === 'settings' && <EventEditor id={ id } embedded onBack={ onBack } onCreated={ () => {} } onSaved={ load } /> }
+						{ tab.name === 'settings' && (
+							<>
+								<EventEditor id={ id } embedded onBack={ onBack } onCreated={ () => {} } onSaved={ load } />
+								<ClearPeople
+									eventId={ id }
+									counts={ {
+										people: board.people.length,
+										games: board.games.length,
+										bookings: board.games.reduce( ( n, g ) => n + g.booked, 0 ),
+									} }
+									onDone={ load }
+								/>
+							</>
+						) }
 					</div>
 				) }
 			</TabPanel>

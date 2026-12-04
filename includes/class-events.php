@@ -219,6 +219,37 @@ class Events {
 		if ( ! self::exists( $id ) ) {
 			return false;
 		}
+		self::remove_people( $id );
+		foreach ( [ 'spaces', 'log' ] as $t ) {
+			$wpdb->delete( self::table( $t ), [ 'event_id' => $id ] );
+		}
+		return (bool) $wpdb->delete( self::table( 'events' ), [ 'id' => $id ] );
+	}
+
+	/**
+	 * Supprime toutes les joueureuses et MJs (mails, pseudos), leurs tables, inscriptions, favoris et connexions.
+	 * Garde l'événement, ses jours, ses espaces, ses réglages et son journal : il peut resservir.
+	 *
+	 * @return array|null Nombre de personnes, tables et inscriptions supprimées.
+	 */
+	public static function clear_people( int $id ): ?array {
+		global $wpdb;
+		if ( ! self::exists( $id ) ) {
+			return null;
+		}
+		$games  = self::table( 'games' );
+		$counts = [
+			'people'   => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::table( 'people' ) . ' WHERE event_id = %d', $id ) ),
+			'games'    => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$games} WHERE event_id = %d", $id ) ),
+			'bookings' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . self::table( 'bookings' ) . " b INNER JOIN {$games} g ON g.id = b.game_id WHERE g.event_id = %d", $id ) ),
+		];
+		self::remove_people( $id );
+		return $counts;
+	}
+
+	/** Personnes, tables et tout ce qui en dépend. */
+	private static function remove_people( int $id ): void {
+		global $wpdb;
 		$games = self::table( 'games' );
 		foreach ( [ 'bookings', 'favorites', 'sent' ] as $t ) {
 			$wpdb->query(
@@ -228,10 +259,9 @@ class Events {
 				)
 			);
 		}
-		foreach ( [ 'games', 'people', 'spaces', 'log', 'logins' ] as $t ) {
+		foreach ( [ 'games', 'people', 'logins' ] as $t ) {
 			$wpdb->delete( self::table( $t ), [ 'event_id' => $id ] );
 		}
-		return (bool) $wpdb->delete( self::table( 'events' ), [ 'id' => $id ] );
 	}
 
 	/**

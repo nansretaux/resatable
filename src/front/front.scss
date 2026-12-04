@@ -31,11 +31,28 @@
 	line-height: 1.5;
 	text-align: left;
 	-webkit-font-smoothing: antialiased;
+	// Barres de défilement aux couleurs du thème (popups, listes) plutôt que les claires du navigateur.
+	scrollbar-color: color-mix(in srgb, var(--rt-text) 30%, var(--rt-surface)) transparent;
 
 	*,
 	*::before,
 	*::after {
 		box-sizing: border-box;
+	}
+
+	// Safari, qui ne connaît pas scrollbar-color.
+	@supports not (scrollbar-color: auto) {
+		::-webkit-scrollbar {
+			width: 10px;
+			height: 10px;
+			background: transparent;
+		}
+
+		::-webkit-scrollbar-thumb {
+			border: 2px solid transparent;
+			border-radius: 10px;
+			background: color-mix(in srgb, var(--rt-text) 30%, var(--rt-surface)) padding-box;
+		}
 	}
 
 	h1,

@@ -217,13 +217,25 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 			) }
 
 			<Section title="Général">
-				<div className="rt-grid">
+				<div className="rt-grid rt-grid--2">
 					<TextControl
 						label="Nom de l’événement"
 						value={ event.name }
 						onChange={ ( name ) => set( { name } ) }
 						__nextHasNoMarginBottom
 					/>
+					<SelectControl
+						label="Statut"
+						value={ event.status }
+						options={ Object.entries( STATUS_LABELS ).map( ( [ value, label ] ) => ( {
+							value,
+							label,
+						} ) ) }
+						onChange={ ( status ) => set( { status } ) }
+						__nextHasNoMarginBottom
+					/>
+				</div>
+				<div className="rt-grid rt-grid--4">
 					<TextControl
 						label="Lieu"
 						value={ event.location }
@@ -255,16 +267,6 @@ export default function EventEditor( { id, onBack, onCreated, onSaved, embedded 
 						help="Ajoute un bouton « 🎟️Billetterie » sous le nom de l’événement."
 						value={ s.ticket_url }
 						onChange={ ( ticket_url ) => setSettings( { ticket_url } ) } // eslint-disable-line camelcase
-						__nextHasNoMarginBottom
-					/>
-					<SelectControl
-						label="Statut"
-						value={ event.status }
-						options={ Object.entries( STATUS_LABELS ).map( ( [ value, label ] ) => ( {
-							value,
-							label,
-						} ) ) }
-						onChange={ ( status ) => set( { status } ) }
 						__nextHasNoMarginBottom
 					/>
 				</div>

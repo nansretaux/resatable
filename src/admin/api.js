@@ -26,6 +26,9 @@ export const createPage = ( id ) =>
 export const regenerateToken = ( id, which = 'gm' ) =>
 	apiFetch( { path: `${ base }/${ id }/token`, method: 'POST', data: { which } } );
 
+/** Supprime toutes les joueureuses et MJs, leurs tables et inscriptions. */
+export const clearPeople = ( id ) => apiFetch( { path: `${ base }/${ id }/people`, method: 'DELETE' } );
+
 export const setCapReleased = ( id, released ) =>
 	apiFetch( {
 		path: `${ base }/${ id }/cap`,

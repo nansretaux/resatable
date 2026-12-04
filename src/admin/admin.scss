@@ -95,6 +95,39 @@
 		}
 	}
 
+	.rt-grid--2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		@media (max-width: 782px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.rt-grid--4 {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+
+		@media (max-width: 1280px) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		@media (max-width: 782px) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.rt-danger {
+		margin-top: 32px;
+		border: 1px solid #d63638;
+
+		h2 {
+			color: #d63638;
+		}
+
+		.components-notice {
+			margin: 12px 0 0;
+		}
+	}
+
 	.rt-checks {
 		display: grid;
 		gap: 8px;

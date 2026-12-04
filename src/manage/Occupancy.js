@@ -8,6 +8,8 @@ import { addMinutes, dayShort, duration, eventDayOf, hour, minutesBetween, space
 export default function Occupancy( { data, onCreateAt, onEdit } ) {
 	const { event, games } = data;
 	const [ date, setDate ] = useState( event.days[ 0 ]?.date );
+	// Repère d'heure sous le curseur : { row, at }.
+	const [ cursor, setCursor ] = useState( null );
 	const day = event.days.find( ( d ) => d.date === date ) || event.days[ 0 ];
 	if ( ! day ) {
 		return <p className="rt-empty">L’événement n’a pas encore de jours.</p>;
@@ -30,14 +32,24 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 
 	const dayGames = games.filter( ( g ) => eventDayOf( g.starts_at, event.days ) === day.date );
 
-	const clickFree = ( e, space, spot, open ) => {
+	// Heure sous le curseur, par pas de 15 min (sur l'horloge), dans la plage libre survolée.
+	const quarter = Number( axisStart.slice( 14, 16 ) ) % 15;
+	const timeAt = ( e, open ) => {
 		const track = e.currentTarget.parentElement.getBoundingClientRect();
 		const ratio = e.clientX && track.width ? ( e.clientX - track.left ) / track.width : 0;
-		let start = addMinutes( axisStart, Math.floor( ( ratio * total ) / 15 ) * 15 );
-		if ( start < open.start ) {
-			start = open.start;
+		let at = addMinutes( axisStart, Math.round( ( ratio * total + quarter ) / 15 ) * 15 - quarter );
+		const last = addMinutes( open.end, -15 );
+		if ( at > last ) {
+			at = last;
 		}
-		onCreateAt( { starts_at: start, space_id: space.id, spot } );
+		if ( at < open.start ) {
+			at = open.start;
+		}
+		return at;
+	};
+
+	const clickFree = ( e, space, spot, open ) => {
+		onCreateAt( { starts_at: timeAt( e, open ), space_id: space.id, spot } );
 	};
 
 	return (
@@ -82,7 +94,7 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 								{ open ? ` · occupé à ${ rate } %` : ' · fermé ce jour-là' }
 							</div>
 							{ Array.from( { length: space.spot_count }, ( _, i ) => i + 1 ).map( ( spot ) => (
-								<div key={ spot } className="rt-occ__row">
+								<div key={ spot } className="rt-occ__row" onMouseLeave={ () => setCursor( null ) }>
 									<div className="rt-occ__label">Table { spot }</div>
 									<div className="rt-occ__track">
 										{ opens.map( ( o ) => (
@@ -94,8 +106,23 @@ export default function Occupancy( { data, onCreateAt, onEdit } ) {
 												aria-label={ `${ space.name }, table ${ spot } : créer une table ici` }
 												title="Libre : cliquer pour créer une table ici"
 												onClick={ ( e ) => clickFree( e, space, spot, o ) }
+												onMouseMove={ ( e ) => {
+													const next = { row: `${ space.id }-${ spot }`, at: timeAt( e, o ) };
+													// Pas de nouveau rendu tant que le curseur reste dans le même quart d'heure.
+													setCursor( ( c ) => ( c?.row === next.row && c.at === next.at ? c : next ) );
+												} }
+												onMouseLeave={ () => setCursor( null ) }
 											/>
 										) ) }
+										{ cursor?.row === `${ space.id }-${ spot }` && (
+											<span
+												className={ `rt-occ__cursor${ pct( cursor.at ) > 85 ? ' is-flipped' : '' }` }
+												style={ { left: `${ pct( cursor.at ) }%` } }
+												aria-hidden="true"
+											>
+												<span>{ hour( cursor.at ) }</span>
+											</span>
+										) }
 										{ spaceGames
 											.filter( ( g ) => g.spot === spot )
 											.map( ( g ) => (

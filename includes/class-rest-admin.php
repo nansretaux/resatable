@@ -115,6 +115,17 @@ class Rest_Admin {
 
 		register_rest_route(
 			self::NS,
+			'/admin/events/(?P<id>\d+)/people',
+			[
+				'args'                => $id,
+				'methods'             => 'DELETE',
+				'callback'            => fn( WP_REST_Request $r ) => self::respond( Events::clear_people( (int) $r['id'] ) ),
+				'permission_callback' => $perm,
+			]
+		);
+
+		register_rest_route(
+			self::NS,
 			'/admin/events/(?P<id>\d+)/cap',
 			[
 				'args'                => $id + [
