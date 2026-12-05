@@ -54,7 +54,7 @@ function ListEditor( { items, onChange, withDescription, addLabel, labelName = '
 	);
 }
 
-function FaqEditor( { items, onChange, qLabel = 'Question', aLabel = 'Réponse', addLabel = '+ Ajouter une question' } ) {
+export function FaqEditor( { items, onChange, qLabel = 'Question', aLabel = 'Réponse', addLabel = '+ Ajouter une question' } ) {
 	const update = ( i, patch ) => onChange( items.map( ( it, j ) => ( j === i ? { ...it, ...patch } : it ) ) );
 	return (
 		<div className="rt-list-editor">
@@ -77,7 +77,7 @@ function FaqEditor( { items, onChange, qLabel = 'Question', aLabel = 'Réponse',
 	);
 }
 
-function Section( { title, children } ) {
+export function Section( { title, children } ) {
 	return (
 		<Card className="rt-card">
 			<CardHeader>
@@ -178,20 +178,6 @@ export default function HelpEditor() {
 					checked={ help.contact_enabled }
 					onChange={ ( contact_enabled ) => setHelp( { contact_enabled } ) } // eslint-disable-line camelcase
 					__nextHasNoMarginBottom
-				/>
-			</Section>
-
-			<Section title="Politique de confidentialité">
-				<p className="rt-hint">
-					Affichée par le lien « Politique de confidentialité » à côté de « Aide / FAQ ». Dans les textes, <code>{ '{jours}' }</code> devient le
-					délai de suppression des mails de l’événement (« 30 jours ») et <code>{ '{contact}' }</code> son mail de contact des orgas.
-				</p>
-				<FaqEditor
-					items={ help.privacy }
-					onChange={ ( privacy ) => setHelp( { privacy } ) }
-					qLabel="Titre"
-					aLabel="Texte"
-					addLabel="+ Ajouter une partie"
 				/>
 			</Section>
 

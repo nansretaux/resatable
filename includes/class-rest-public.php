@@ -175,6 +175,7 @@ class Rest_Public {
 			'catalog' => Catalog::public() + [ 'universes' => Catalog::universes( (int) $event['id'] ) ],
 			'games'   => Games::public_list( $event ),
 			'help'    => Help::get(),
+			'privacy' => Privacy::get(),
 			'me'      => $person ? [
 				'id'         => (int) $person->id,
 				'pseudo'     => $person->pseudo,

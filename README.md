@@ -24,7 +24,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
   - plafond de remplissage en ligne (25 à 75 % des places), pour garder des places pour le jour J. Ce plafond se lève à la main, à l'ouverture de l'événement ou au début de chaque journée.
 - Journal des actions, et page « Gestion des réservations » pour les tables, les MJ et les joueureuses (voir plus bas).
 - Page « Aide / FAQ » modifiable : explications des triggers warnings (TW) et des outils de sécurité émotionnelle, questions fréquentes, formulaire de contact. Les listes de TW, d'outils de sécurité et de thèmes y sont aussi modifiables.
-- Politique de confidentialité modifiable (même page), affichée à côté du lien « Aide / FAQ ». `{jours}` et `{contact}` y deviennent le délai de suppression des mails et le mail de contact de l'événement.
+- Politique de confidentialité modifiable (page **RésaTable → Politique de confidentialité**), affichée à côté du lien « Aide / FAQ ». `{jours}` et `{contact}` y deviennent le délai de suppression des mails et le mail de contact de l'événement.
 
 **Pour les MJ (lien MJ secret)**
 
@@ -80,7 +80,7 @@ Le plugin est en français, en écriture inclusive. Les couleurs (fond, texte, t
    | Ouvert | Tout le monde s'inscrit. |
    | Fermé | Consultation seulement. |
 
-5. Personnaliser l'aide dans **RésaTable → Aide / FAQ** si besoin, et y compléter la politique de confidentialité (nom et adresse de l'association).
+5. Personnaliser l'aide dans **RésaTable → Aide / FAQ** si besoin, et compléter la politique de confidentialité dans **RésaTable → Politique de confidentialité** (nom et adresse de l'association).
 
 ### Identification
 

@@ -23,6 +23,7 @@ class Admin {
 		self::$hooks[] = add_menu_page( 'RésaTable', 'RésaTable', 'manage_resatable', 'resatable', [ self::class, 'render' ], 'dashicons-calendar-alt', 26 );
 		self::$hooks[] = add_submenu_page( 'resatable', 'Événements', 'Événements', 'manage_resatable', 'resatable', [ self::class, 'render' ] );
 		self::$hooks[] = add_submenu_page( 'resatable', 'Aide / FAQ', 'Aide / FAQ', 'manage_resatable', 'resatable-help', [ self::class, 'render_help' ] );
+		self::$hooks[] = add_submenu_page( 'resatable', 'Politique de confidentialité', 'Politique de confidentialité', 'manage_resatable', 'resatable-privacy', [ self::class, 'render_privacy' ] );
 	}
 
 	public static function render(): void {
@@ -31,6 +32,10 @@ class Admin {
 
 	public static function render_help(): void {
 		self::root( 'help' );
+	}
+
+	public static function render_privacy(): void {
+		self::root( 'privacy' );
 	}
 
 	private static function root( string $view ): void {

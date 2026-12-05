@@ -21,6 +21,7 @@ class Rest_Admin {
 		add_action( 'rest_api_init', [ self::class, 'routes' ] );
 		add_action( 'rest_api_init', [ self::class, 'board_routes' ] );
 		add_action( 'rest_api_init', [ self::class, 'help_routes' ] );
+		add_action( 'rest_api_init', [ self::class, 'privacy_routes' ] );
 	}
 
 	public static function can_manage(): bool {
@@ -316,6 +317,38 @@ class Rest_Admin {
 					Catalog::reset();
 					return $reply();
 				},
+				'permission_callback' => $perm,
+			]
+		);
+	}
+
+	/**
+	 * Page « Politique de confidentialité ».
+	 */
+	public static function privacy_routes(): void {
+		$perm = [ self::class, 'can_manage' ];
+		register_rest_route(
+			self::NS,
+			'/admin/privacy',
+			[
+				[
+					'methods'             => 'GET',
+					'callback'            => fn() => new WP_REST_Response( Privacy::get() ),
+					'permission_callback' => $perm,
+				],
+				[
+					'methods'             => 'PUT',
+					'callback'            => fn( WP_REST_Request $r ) => new WP_REST_Response( Privacy::save( (array) $r->get_param( 'parts' ) ) ),
+					'permission_callback' => $perm,
+				],
+			]
+		);
+		register_rest_route(
+			self::NS,
+			'/admin/privacy/reset',
+			[
+				'methods'             => 'POST',
+				'callback'            => fn() => new WP_REST_Response( Privacy::reset() ),
 				'permission_callback' => $perm,
 			]
 		);

@@ -547,7 +547,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					<button type="button" className="rt-link" onClick={ () => setHelp( { section: null } ) }>
 						Aide / FAQ
 					</button>
-					{ state.help.privacy?.length > 0 && (
+					{ state.privacy?.length > 0 && (
 						<>
 							<span className="rt-footer__sep" aria-hidden="true">
 								·
@@ -559,7 +559,7 @@ export default function App( { slug, mode = 'full', themeVars } ) {
 					) }
 				</footer>
 
-				{ privacy && <Privacy help={ state.help } event={ event } onClose={ () => setPrivacy( false ) } /> }
+				{ privacy && <Privacy parts={ state.privacy } contactForm={ state.help.contact_enabled } event={ event } onClose={ () => setPrivacy( false ) } /> }
 
 				{ help && (
 					<Help

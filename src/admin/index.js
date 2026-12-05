@@ -3,6 +3,7 @@ import EventList from './EventList';
 import EventEditor from './EventEditor';
 import EventPage from './board/EventPage';
 import HelpEditor from './HelpEditor';
+import PrivacyEditor from './PrivacyEditor';
 import './admin.scss';
 
 // L'événement ouvert est gardé dans l'URL (&event=12 ou &event=new) pour survivre à un rechargement.
@@ -43,5 +44,7 @@ function App() {
 
 const root = document.getElementById( 'resatable-admin' );
 if ( root ) {
-	createRoot( root ).render( root.dataset.view === 'help' ? <HelpEditor /> : <App /> );
+	const views = { help: HelpEditor, privacy: PrivacyEditor };
+	const View = views[ root.dataset.view ] || App;
+	createRoot( root ).render( <View /> );
 }
